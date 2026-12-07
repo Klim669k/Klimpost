@@ -7,6 +7,7 @@ app.use(express.json({ limit: "10mb" }));
 
 const DB_FILE = "./klimpost_db.json";
 const API_ID = "98849240-24EC-FEAF-97C1-4A5359D4A85F";
+const BRIDGE_URL = "https://functions.yandexcloud" + ".net/d4eeu52a5f8vg2733taa";
 const codesMap = new Map();
 
 let db = {
@@ -30,8 +31,8 @@ app.post("/api/auth/send-sms", async (req, res) => {
   const code = String(Math.floor(1000 + Math.random() * 9000));
   codesMap.set(phone, code);
   try {
-    const body = new URLSearchParams({ api_id: API_ID, to: phone, msg: "Klimpost: " + code, json: "1" });
-    const r = await fetch("https://sms.ru", { method: "POST", body });
+    const q = new URLSearchParams({ path: "/sms/send", api_id: API_ID, to: phone, msg: "Klimpost: " + code, json: "1" });
+    const r = await fetch(BRIDGE_URL + "?" + q.toString());
     const j = await r.json();
     if (j.status === "OK") return res.json({ ok: true, method: "sms" });
     return res.status(400).json({ ok: false, error: j.status_text || "СМС не отправлено, закажите звонок" });
@@ -44,7 +45,8 @@ app.post("/api/auth/send-sms", async (req, res) => {
 app.post("/api/auth/call-fallback", async (req, res) => {
   const { phone } = req.body;
   try {
-    const r = await fetch("https://sms.ru" + phone + "&ip=-1&api_id=" + API_ID);
+    const q = new URLSearchParams({ path: "/code/call", phone: phone, ip: "-1", api_id: API_ID });
+    const r = await fetch(BRIDGE_URL + "?" + q.toString());
     const j = await r.json();
     if (j.status === "OK" && j.code) {
       codesMap.set(phone, String(j.code));
