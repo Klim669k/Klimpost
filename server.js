@@ -36,7 +36,7 @@ app.post("/api/auth/send-sms", async (req, res) => {
     if (j.status === "OK") return res.json({ ok: true, method: "sms" });
     return res.status(400).json({ ok: false, error: j.status_text || "СМС не отправлено, закажите звонок" });
   } catch (e) {
-    return res.status(502).json({ ok: false, error: "Ошибка соединения со шлюзом СМС" });
+    return res.status(502).json({ ok: false, error: "Ошибка: " + e.message + "" });
   }
 });
 
@@ -52,7 +52,7 @@ app.post("/api/auth/call-fallback", async (req, res) => {
     }
     return res.status(400).json({ ok: false, error: j.status_text || "Не удалось совершить вызов" });
   } catch (e) {
-    return res.status(502).json({ ok: false, error: "Ошибка соединения со шлюзом звонков" });
+    return res.status(502).json({ ok: false, error: "Ошибка: " + e.message + "" });
   }
 });
 
