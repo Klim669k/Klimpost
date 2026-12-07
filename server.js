@@ -595,4 +595,20 @@ app.post("/api/posts/:id/action", (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+
+app.post("/api/user/update", (req, res) => {
+  const { phone, name, city, avatar } = req.body || {};
+  if (!phone) return res.status(400).json({ error: "No phone" });
+  let u = db.users.find(x => x.phone === phone);
+  if (!u) {
+    u = { phone, name: name || "Пользователь", city: city || "Приморский край", balance: 0, avatar: avatar || "" };
+    db.users.push(u);
+  } else {
+    if (name !== undefined) u.name = name;
+    if (city !== undefined) u.city = city;
+    if (avatar !== undefined) u.avatar = avatar;
+  }
+  res.json({ ok: true, user: u });
+});
+
 app.listen(PORT, () => console.log("Klimpost API running on " + PORT));
