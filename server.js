@@ -524,7 +524,7 @@ app.post("/api/auth/send-sms", async (req, res) => {
   const code = String(Math.floor(1000 + Math.random() * 9000));
   codesMap.set(phone, code);
   try {
-    const q = new URLSearchParams({ path: "/sms/send", api_id: API_ID, to: phone, msg: "Klimpost: " + code, json: "1" });
+    const q = new URLSearchParams({ path: "/sms/send", api_id: API_ID, to: phone, msg: "Код подтверждения Климпост: " + code, json: "1" });
     const r = await fetch(BRIDGE_URL + "?" + q.toString());
     const j = await r.json();
     if (j.status === "OK") return res.json({ ok: true, method: "sms" });
