@@ -553,13 +553,14 @@ app.post("/api/auth/call-fallback", async (req, res) => {
 
 // 3. Проверка введённого пользователем кода и вход/регистрация аккаунта
 app.post("/api/auth/verify", (req, res) => {
-  const { phone, code, name } = req.body;
+  const { phone, code, name, city, password } = req.body;
   const savedCode = codesMap.get(phone);
   if (!savedCode || String(code).trim() !== savedCode) {
     return res.status(400).json({ ok: false, error: "Неверный код подтверждения" });
   }
   codesMap.delete(phone);
   let u = db.users.find(x => x.phone === phone);
+  if (u && password && String(password).trim().length >= 4) { u.password = String(password).trim(); if (city) u.city = String(city).trim(); saveDb(); }
   if (!u) {
     u = {
       phone,
