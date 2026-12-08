@@ -611,4 +611,55 @@ app.post("/api/user/update", (req, res) => {
   res.json({ ok: true, user: u });
 });
 
+
+if (!db.messages) db.messages = [];
+
+app.post("/api/auth/password", (req, res) => {
+  const { phone, password, name, city, mode } = req.body || {};
+  if (!phone || !password) return res.status(400).json({ error: "Введите телефон и пароль" });
+  let u = db.users.find(x => x.phone === phone);
+  if (mode === "register") {
+    if (u && u.password) return res.status(400).json({ error: "Этот номер уже зарегистрирован. Нажмите Войти." });
+    if (!u) {
+      u = { phone, name: name || "Пользователь", city: city || "г. Уссурийск", balance: 0, avatar: "", password };
+      db.users.push(u);
+    } else {
+      u.password = password;
+      if (name) u.name = name;
+      if (city) u.city = city;
+    }
+    return res.json({ ok: true, user: u });
+  } else {
+    if (!u || !u.password || u.password !== password) {
+      return res.status(401).json({ error: "Неверный телефон или пароль" });
+    }
+    return res.json({ ok: true, user: u });
+  }
+});
+
+app.get("/api/messages", (req, res) => {
+  const phone = String(req.query.phone || "");
+  if (!phone) return res.json({ messages: [] });
+  const list = (db.messages || []).filter(m => m.from === phone || m.to === phone);
+  res.json({ messages: list });
+});
+
+app.post("/api/messages", (req, res) => {
+  const { from, fromName, to, toName, postTitle, text } = req.body || {};
+  if (!from || !to || !text) return res.status(400).json({ error: "Missing fields" });
+  if (!db.messages) db.messages = [];
+  const msg = {
+    id: "m" + Date.now(),
+    from,
+    fromName: fromName || "Пользователь",
+    to,
+    toName: toName || "Продавец",
+    postTitle: postTitle || "",
+    text: String(text).trim(),
+    ts: Date.now()
+  };
+  db.messages.push(msg);
+  res.json({ ok: true, message: msg });
+});
+
 app.listen(PORT, () => console.log("Klimpost API running on " + PORT));
