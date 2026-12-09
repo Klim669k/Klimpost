@@ -565,17 +565,28 @@ app.post("/api/auth/sms", async (req, res) => {
   codesMap.set(phone, code);
 
   try {
-    const msg = encodeURIComponent("Kod podtverzhdeniya Klimpost: " + code);
-    const url = "https://" + "sms.ru/sms/send?api_id=" + encodeURIComponent(apiId) + "&to=" + phone + "&msg=" + msg + "&json=1";
-    const r = await fetch(url);
-    const j = await r.json();
-    console.log("SMS.RU SEND:", phone, j);
-    if (j.status === "OK") {
-      return res.json({ ok: true });
+    const smsHost = "https://" + "sms.ru/sms/send";
+    const msg = encodeURIComponent("Kod Klimpost: " + code);
+    const rSms = await fetch(smsHost + "?api_id=" + encodeURIComponent(apiId) + "&to=" + phone + "&msg=" + msg + "&json=1");
+    const jSms = await rSms.json();
+    console.log("SMS TRY:", phone, jSms);
+    if (jSms.status === "OK" && jSms.sms && jSms.sms[phone] && jSms.sms[phone].status === "OK") {
+      return res.json({ ok: true, method: "sms" });
     }
-    return res.status(400).json({ ok: false, error: "SMS.RU: " + (j.status_text || j.status_code || "ошибка отправки") });
+  } catch (e) {}
+
+  try {
+    const callHost = "https://" + "sms.ru/code/call";
+    const rCall = await fetch(callHost + "?phone=" + phone + "&ip=1.1.1.1&api_id=" + encodeURIComponent(apiId));
+    const jCall = await rCall.json();
+    console.log("CALL FALLBACK:", phone, jCall);
+    if (jCall.status === "OK" && jCall.code) {
+      codesMap.set(phone, String(jCall.code).slice(-4));
+      return res.json({ ok: true, method: "call" });
+    }
+    return res.status(400).json({ ok: false, error: "SMS.RU: " + (jCall.status_text || jCall.status_code || "ошибка") });
   } catch (e) {
-    return res.status(502).json({ ok: false, error: "Ошибка соединения с SMS.RU" });
+    return res.status(502).json({ ok: false, error: "Нет связи с SMS.RU" });
   }
 });
 
