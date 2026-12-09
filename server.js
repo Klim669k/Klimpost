@@ -552,6 +552,33 @@ app.post("/api/auth/call-fallback", async (req, res) => {
 });
 
 // 3. Проверка введённого пользователем кода и вход/регистрация аккаунта
+
+app.post("/api/auth/sms", async (req, res) => {
+  const raw = (req.body && req.body.phone) || "";
+  let phone = String(raw).replace(/\D/g, "");
+  if (phone.startsWith("8")) phone = "7" + phone.slice(1);
+  if (phone.length === 10 && phone.startsWith("9")) phone = "7" + phone;
+  if (phone.length < 11) return res.status(400).json({ ok: false, error: "Введите 11 цифр номера" });
+
+  const apiId = process.env.SMSRU_API_ID || "1A266A55-68B9-522C-0256-399D628C75EB";
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  codesMap.set(phone, code);
+
+  try {
+    const msg = encodeURIComponent("Kod podtverzhdeniya Klimpost: " + code);
+    const url = "https://sms.ru" + encodeURIComponent(apiId) + "&to=" + phone + "&msg=" + msg + "&json=1";
+    const r = await fetch(url);
+    const j = await r.json();
+    console.log("SMS.RU SEND:", phone, j);
+    if (j.status === "OK") {
+      return res.json({ ok: true });
+    }
+    return res.status(400).json({ ok: false, error: "SMS.RU: " + (j.status_text || j.status_code || "ошибка отправки") });
+  } catch (e) {
+    return res.status(502).json({ ok: false, error: "Ошибка соединения с SMS.RU" });
+  }
+});
+
 app.post("/api/auth/verify", (req, res) => {
   const { phone, code, name, city, password } = req.body;
   const savedCode = codesMap.get(phone);
