@@ -640,6 +640,65 @@ async function resolvePrimoryeCoords(village, district, title, desc) {
   return null;
 }
 
+
+// === АНАЛИТИКА ДЛЯ АДМИНИСТРАТОРА И СЧЁТЧИК ПРОСМОТРОВ ===
+app.post("/api/stats/ping", (req, res) => {
+  const { deviceId, phone } = req.body || {};
+  db.analytics = db.analytics || { installs: {}, daily: {} };
+  const today = new Date().toISOString().slice(0, 10);
+  if (deviceId) {
+    if (!db.analytics.installs[deviceId]) {
+      db.analytics.installs[deviceId] = { firstSeen: Date.now(), lastSeen: Date.now(), phone: phone || "" };
+    } else {
+      db.analytics.installs[deviceId].lastSeen = Date.now();
+      if (phone) db.analytics.installs[deviceId].phone = phone;
+    }
+  }
+  db.analytics.daily[today] = db.analytics.daily[today] || {};
+  const key = phone || deviceId || ("anon_" + Math.random());
+  db.analytics.daily[today][key] = Date.now();
+  saveDb();
+  res.json({ ok: true });
+});
+
+app.post("/api/posts/view", (req, res) => {
+  const { id } = req.body || {};
+  const post = (db.posts || []).find(x => String(x.id) === String(id));
+  if (post) {
+    post.views = (post.views || 0) + 1;
+    saveDb();
+    return res.json({ ok: true, views: post.views });
+  }
+  res.json({ ok: true, views: 1 });
+});
+
+app.get("/api/admin/stats", (req, res) => {
+  const a = db.analytics || { installs: {}, daily: {} };
+  const today = new Date().toISOString().slice(0, 10);
+  const now = Date.now();
+  const installsList = Object.values(a.installs || {});
+  const totalInstalls = installsList.length;
+  const activeToday = Object.keys((a.daily && a.daily[today]) || {}).length;
+  const onlineNow = installsList.filter(x => now - (x.lastSeen || 0) < 15 * 60 * 1000).length;
+  const totalUsers = (db.users || []).length;
+  const posts = db.posts || [];
+  const activePosts = posts.filter(x => !x.archived).length;
+  const archivedPosts = posts.filter(x => x.archived).length;
+  const totalViews = posts.reduce((acc, x) => acc + (x.views || 0), 0);
+  const totalBalance = (db.users || []).reduce((acc, u) => acc + (u.balance || 0), 0);
+  res.json({
+    ok: true,
+    totalInstalls,
+    activeToday,
+    onlineNow,
+    totalUsers,
+    activePosts,
+    archivedPosts,
+    totalViews,
+    totalBalance
+  });
+});
+
 app.get("/map", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>html,body,#map{margin:0;padding:0;width:100%;height:100%;background:#e6eef5;font-family:sans-serif}.pin{display:inline-block;width:max-content;background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}</style></head><body><div id="map"></div><script>
