@@ -600,31 +600,51 @@ app.post("/api/auth/verify", (req, res) => {
 
 
 app.get("/map", (req, res) => {
-  const uLeaf = "https://unpkg.com";
-  const uTile = "https://cartocdn.com{z}/{x}/{y}.png";
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><link rel="stylesheet" href="${uLeaf}leaflet.css"/><script src="${uLeaf}leaflet.js"></script><style>html,body,#map{margin:0;padding:0;width:100%;height:100%;background:#dce7f2;font-family:sans-serif}.price-pin{background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}</style></head><body><div id="map"></div><script>
-  var map = L.map('map', { zoomControl: true }).setView([44.05, 132.15], 8);
-  L.tileLayer('${uTile}', { maxZoom: 18 }).addTo(map);
-  fetch('/api/posts').then(function(r){ return r.json(); }).then(function(d){
-    var list = Array.isArray(d) ? d : (d.posts || []);
-    if (!list.length) {
-      list = [
-        { id: "s1", price: "450 ₽", lat: 43.798, lng: 131.951 },
-        { id: "s2", price: "12 000 ₽", lat: 43.931, lng: 132.008 },
-        { id: "s3", price: "2 100 ₽", lat: 44.331, lng: 132.561 },
-        { id: "s4", price: "2 500 ₽/ч", lat: 44.426, lng: 132.078 },
-        { id: "s5", price: "3 400 000 ₽", lat: 43.954, lng: 131.635 }
-      ];
-    }
-    list.filter(function(p){ return !p.archived; }).forEach(function(p) {
-      var lat = p.lat || (43.85 + Math.random()*0.4);
-      var lng = p.lng || (131.95 + Math.random()*0.4);
-      var icon = L.divIcon({ className: '', html: '<div class="price-pin">' + (p.price || 'Договорная') + '</div>' });
-      L.marker([lat, lng], { icon: icon }).addTo(map).on('click', function() {
-        if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(String(p.id));
-      });
+  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><style>html,body,#m{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#dce7f2;font-family:sans-serif;touch-action:none}.pin{position:absolute;transform:translate(-50%,-100%);background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;white-space:nowrap;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:5}.zoom{position:fixed;right:14px;bottom:24px;display:flex;flex-direction:column;gap:8px;z-index:10}.zbtn{width:44px;height:44px;border-radius:12px;background:#fff;border:1px solid #cbd5e1;font-size:24px;font-weight:bold;color:#0f172a;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}</style></head><body><div id="m"></div><div class="zoom"><div class="zbtn" onclick="z=Math.min(16,z+1);draw()">+</div><div class="zbtn" onclick="z=Math.max(6,z-1);draw()">−</div></div><script>
+  var lat=44.05,lng=132.15,z=8,m=document.getElementById('m');
+  var pts=[
+    { id: "s1", price: "450 ₽", lat: 43.798, lng: 131.951 },
+    { id: "s2", price: "12 000 ₽", lat: 43.931, lng: 132.008 },
+    { id: "s3", price: "2 100 ₽", lat: 44.331, lng: 132.561 },
+    { id: "s4", price: "2 500 ₽/ч", lat: 44.426, lng: 132.078 },
+    { id: "s5", price: "3 400 000 ₽", lat: 43.954, lng: 131.635 }
+  ];
+  var tHost1 = "https://" + "https://cartocdn.com";
+  var tHost2 = "https://" + "https://arcgisonline.com";
+  function draw(){
+    m.innerHTML='';
+    var w=m.clientWidth||window.innerWidth||360,h=m.clientHeight||window.innerHeight||600,n=Math.pow(2,z);
+    var cx=(lng+180)/360*n*256,cy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n*256;
+    var tx0=Math.floor((cx-w/2)/256),ty0=Math.floor((cy-h/2)/256),tx1=Math.floor((cx+w/2)/256),ty1=Math.floor((cy+h/2)/256);
+    for(var x=tx0;x<=tx1;x++){for(var y=ty0;y<=ty1;y++){
+      if(y<0||y>=n)continue;
+      var wx=((x%n)+n)%n;
+      var img=document.createElement('img');
+      img.src=tHost1+z+'/'+wx+'/'+y+'.png';
+      img.onerror=(function(zz,yy,ww){return function(){this.onerror=null;this.src=tHost2+zz+'/'+yy+'/'+ww;};})(z,y,wx);
+      img.style.cssText='position:absolute;width:256px;height:256px;left:'+(x*256-(cx-w/2))+'px;top:'+(y*256-(cy-h/2))+'px;pointer-events:none';
+      m.appendChild(img);
+    }}
+    pts.forEach(function(p){
+      var px=(p.lng+180)/360*n*256-(cx-w/2);
+      var py=(1-Math.log(Math.tan(p.lat*Math.PI/180)+1/Math.cos(p.lat*Math.PI/180))/Math.PI)/2*n*256-(cy-h/2);
+      var d=document.createElement('div');d.className='pin';d.style.left=px+'px';d.style.top=py+'px';d.innerText=p.price||'Цена';
+      d.onclick=function(){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(String(p.id));};
+      m.appendChild(d);
     });
+  }
+  var sx=0,sy=0;
+  m.ontouchstart=function(e){if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;}};
+  m.ontouchmove=function(e){if(e.touches.length===1){var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;sx=e.touches[0].clientX;sy=e.touches[0].clientY;var n=Math.pow(2,z);lng-=dx/(256*n)*360;lat=Math.max(-80,Math.min(80,lat+dy/(256*n)*180));draw();}};
+  window.onresize=draw;
+  draw();
+  fetch('/api/posts').then(function(r){return r.json();}).then(function(d){
+    var list=Array.isArray(d)?d:(d.posts||[]);
+    if(list.length){
+      pts=list.filter(function(p){return !p.archived;}).map(function(p){return {id:p.id,price:p.price,lat:p.lat||43.9,lng:p.lng||132.0};});
+      draw();
+    }
   }).catch(function(){});
   </script></body></html>`);
 });
