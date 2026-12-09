@@ -566,7 +566,7 @@ app.post("/api/auth/sms", async (req, res) => {
 
   try {
     const msg = encodeURIComponent("Kod podtverzhdeniya Klimpost: " + code);
-    const url = "https://sms.ru" + encodeURIComponent(apiId) + "&to=" + phone + "&msg=" + msg + "&json=1";
+    const url = "https://" + "sms.ru/sms/send?api_id=" + encodeURIComponent(apiId) + "&to=" + phone + "&msg=" + msg + "&json=1";
     const r = await fetch(url);
     const j = await r.json();
     console.log("SMS.RU SEND:", phone, j);
