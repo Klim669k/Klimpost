@@ -617,7 +617,7 @@ app.get("/tile/:z/:x/:y.png", async (req, res) => {
 
 app.get("/map", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>html,body,#map{margin:0;padding:0;width:100%;height:100%;background:#e6eef5;font-family:sans-serif}.pin{background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}</style></head><body><div id="map"></div><script>
+  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>html,body,#map{margin:0;padding:0;width:100%;height:100%;background:#e6eef5;font-family:sans-serif}.pin{display:inline-block;width:max-content;background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}</style></head><body><div id="map"></div><script>
   var map = L.map('map', { zoomControl: true, fadeAnimation: false }).setView([44.05, 132.15], 8);
   L.tileLayer('/tile/{z}/{x}/{y}.png', { maxZoom: 18, keepBuffer: 4 }).addTo(map);
   fetch('/api/posts').then(function(r){ return r.json(); }).then(function(d){
@@ -634,7 +634,7 @@ app.get("/map", (req, res) => {
     list.filter(function(p){ return !p.archived; }).forEach(function(p) {
       var lat = p.lat || (43.85 + Math.random()*0.4);
       var lng = p.lng || (131.95 + Math.random()*0.4);
-      var icon = L.divIcon({ className: '', html: '<div class="pin">' + (p.price || 'Цена') + '</div>' });
+      var icon = L.divIcon({ className: '', iconSize: null, html: '<div class="pin">' + (p.price || 'Цена') + '</div>' });
       L.marker([lat, lng], { icon: icon }).addTo(map).on('click', function() {
         if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(String(p.id));
       });
