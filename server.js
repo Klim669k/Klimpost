@@ -560,33 +560,18 @@ app.post("/api/auth/sms", async (req, res) => {
   if (phone.length === 10 && phone.startsWith("9")) phone = "7" + phone;
   if (phone.length < 11) return res.status(400).json({ ok: false, error: "Введите 11 цифр номера" });
 
-  const apiId = process.env.SMSRU_API_ID || "1A266A55-68B9-522C-0256-399D628C75EB";
-  const code = String(Math.floor(1000 + Math.random() * 9000));
-  codesMap.set(phone, code);
-
   try {
-    const smsHost = "https://" + "sms.ru/sms/send";
-    const msg = encodeURIComponent("Kod Klimpost: " + code);
-    const rSms = await fetch(smsHost + "?api_id=" + encodeURIComponent(apiId) + "&to=" + phone + "&msg=" + msg + "&json=1");
-    const jSms = await rSms.json();
-    console.log("SMS TRY:", phone, jSms);
-    if (jSms.status === "OK" && jSms.sms && jSms.sms[phone] && jSms.sms[phone].status === "OK") {
-      return res.json({ ok: true, method: "sms" });
-    }
-  } catch (e) {}
-
-  try {
-    const callHost = "https://" + "sms.ru/code/call";
-    const rCall = await fetch(callHost + "?phone=" + phone + "&ip=1.1.1.1&api_id=" + encodeURIComponent(apiId));
-    const jCall = await rCall.json();
-    console.log("CALL FALLBACK:", phone, jCall);
-    if (jCall.status === "OK" && jCall.code) {
-      codesMap.set(phone, String(jCall.code).slice(-4));
+    const q = new URLSearchParams({ path: "/code/call", phone: phone, ip: "-1", api_id: API_ID });
+    const r = await fetch(BRIDGE_URL + "?" + q.toString());
+    const j = await r.json();
+    console.log("BRIDGE CALL RESULT:", phone, j);
+    if (j.status === "OK" && j.code) {
+      codesMap.set(phone, String(j.code).slice(-4));
       return res.json({ ok: true, method: "call" });
     }
-    return res.status(400).json({ ok: false, error: "SMS.RU: " + (jCall.status_text || jCall.status_code || "ошибка") });
+    return res.status(400).json({ ok: false, error: j.status_text || "Не удалось совершить звонок" });
   } catch (e) {
-    return res.status(502).json({ ok: false, error: "Нет связи с SMS.RU" });
+    return res.status(502).json({ ok: false, error: "Ошибка шлюза: " + e.message });
   }
 });
 
@@ -611,6 +596,37 @@ app.post("/api/auth/verify", (req, res) => {
   }
   save();
   res.json({ ok: true, user: u });
+});
+
+
+app.get("/map", (req, res) => {
+  const uLeaf = "https://" + "https://unpkg.com";
+  const uTile = "https://" + "https://cartocdn.com{z}/{x}/{y}.png";
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><link rel="stylesheet" href="${uLeaf}leaflet.css"/><script src="${uLeaf}leaflet.js"></script><style>html,body,#map{margin:0;padding:0;width:100%;height:100%;background:#dce7f2;font-family:sans-serif}.price-pin{background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}</style></head><body><div id="map"></div><script>
+  var map = L.map('map', { zoomControl: true }).setView([44.05, 132.15], 8);
+  L.tileLayer('${uTile}', { maxZoom: 18 }).addTo(map);
+  fetch('/api/posts').then(function(r){ return r.json(); }).then(function(d){
+    var list = Array.isArray(d) ? d : (d.posts || []);
+    if (!list.length) {
+      list = [
+        { id: "s1", price: "450 ₽", lat: 43.798, lng: 131.951 },
+        { id: "s2", price: "12 000 ₽", lat: 43.931, lng: 132.008 },
+        { id: "s3", price: "2 100 ₽", lat: 44.331, lng: 132.561 },
+        { id: "s4", price: "2 500 ₽/ч", lat: 44.426, lng: 132.078 },
+        { id: "s5", price: "3 400 000 ₽", lat: 43.954, lng: 131.635 }
+      ];
+    }
+    list.filter(function(p){ return !p.archived; }).forEach(function(p) {
+      var lat = p.lat || (43.85 + Math.random()*0.4);
+      var lng = p.lng || (131.95 + Math.random()*0.4);
+      var icon = L.divIcon({ className: '', html: '<div class="price-pin">' + (p.price || 'Договорная') + '</div>' });
+      L.marker([lat, lng], { icon: icon }).addTo(map).on('click', function() {
+        if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(String(p.id));
+      });
+    });
+  }).catch(function(){});
+  </script></body></html>`);
 });
 
 app.get("/api/posts", (req, res) => res.json(db.posts));
