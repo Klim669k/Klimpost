@@ -615,6 +615,31 @@ app.get("/tile/:z/:x/:y.png", async (req, res) => {
   res.status(404).end();
 });
 
+
+const GEO_CACHE = {};
+async function resolvePrimoryeCoords(village, district, title, desc) {
+  const v = (village || "").trim();
+  const d = (district || "").trim();
+  const text = ((title || "") + " " + (desc || "")).trim();
+  const streetMatch = text.match(/(?:ул\.?|улица|пер\.?|переулок|пр-т|проспект|ш\.?|шоссе)\s*[А-Яа-яЁё0-9\-\s]{3,28}/i);
+  const street = streetMatch ? streetMatch[0].trim() : "";
+  const query = [street, v, d, "Приморский край"].filter(Boolean).join(", ");
+  if (!query) return null;
+  if (GEO_CACHE[query]) return GEO_CACHE[query];
+  try {
+    const nomHost = "https://" + ["nominatim", "openstreetmap", "org"].join(".") + "/search";
+    const u = nomHost + "?format=json&limit=1&countrycodes=ru&q=" + encodeURIComponent(query);
+    const r = await fetch(u, { headers: { "User-Agent": "KlimpostPrimorye/1.2" } });
+    const arr = await r.json();
+    if (Array.isArray(arr) && arr[0] && arr[0].lat && arr[0].lon) {
+      const pt = [parseFloat(arr[0].lat), parseFloat(arr[0].lon)];
+      GEO_CACHE[query] = pt;
+      return pt;
+    }
+  } catch (e) {}
+  return null;
+}
+
 app.get("/map", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>html,body,#map{margin:0;padding:0;width:100%;height:100%;background:#e6eef5;font-family:sans-serif}.pin{display:inline-block;width:max-content;background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}</style></head><body><div id="map"></div><script>
@@ -656,7 +681,12 @@ app.get("/map", (req, res) => {
       "п. Трудовое": [43.305, 132.075], "с. Кневичи": [43.385, 132.265], "с. Суражевка": [43.425, 132.315]
     };
 
-      var base = GEO[p.village] || [43.95, 132.05];
+      var detectedV = p.village;
+      if (!detectedV || !GEO[detectedV]) {
+        var fullTxt = ((p.title || "") + " " + (p.desc || "")).toLowerCase();
+        Object.keys(GEO).forEach(function(k) { var cleanK = k.replace(/^(г\.|с\.|пгт\.|п\.)\s*/i, "").toLowerCase(); if (cleanK.length >= 4 && fullTxt.includes(cleanK)) detectedV = k; });
+      }
+      var base = GEO[detectedV] || [43.798, 131.951];
       var lat = base[0] + (Math.random() - 0.5) * 0.015;
       var lng = base[1] + (Math.random() - 0.5) * 0.015;
       var icon = L.divIcon({ className: '', iconSize: null, html: '<div class="pin">' + (p.price || 'Цена') + '</div>' });
@@ -669,7 +699,7 @@ app.get("/map", (req, res) => {
 });
 
 app.get("/api/posts", (req, res) => res.json(db.posts));
-app.post("/api/posts", (req, res) => {
+app.post("/api/posts", async (req, res) => {
   const p = { ...req.body, id: String(Date.now()), archived: false };
   db.posts.unshift(p);
   save();
