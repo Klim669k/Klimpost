@@ -610,7 +610,7 @@ app.get("/map", (req, res) => {
     { id: "s4", price: "2 500 ₽/ч", lat: 44.426, lng: 132.078 },
     { id: "s5", price: "3 400 000 ₽", lat: 43.954, lng: 131.635 }
   ];
-  var tHost1 = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/";
+  var tHost1 = "https://a.tile.openstreetmap.ru/";
   var tHost2 = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/";
   function draw(){
     m.innerHTML='';
@@ -621,7 +621,7 @@ app.get("/map", (req, res) => {
       if(y<0||y>=n)continue;
       var wx=((x%n)+n)%n;
       var img=document.createElement('img');
-      img.src=tHost1+z+'/'+y+'/'+wx;
+      img.src=tHost1+z+'/'+wx+'/'+y+'.png';
       img.onerror=(function(zz,yy,ww){return function(){this.onerror=null;this.src=tHost2+zz+'/'+yy+'/'+ww;};})(z,y,wx);
       img.style.cssText='position:absolute;width:256px;height:256px;left:'+(x*256-(cx-w/2))+'px;top:'+(y*256-(cy-h/2))+'px;pointer-events:none';
       m.appendChild(img);
