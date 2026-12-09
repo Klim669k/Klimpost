@@ -730,6 +730,7 @@ app.post("/api/user/update", (req, res) => {
   } else {
     if (name !== undefined) u.name = name;
     if (city !== undefined) u.city = city;
+  if (avatar !== undefined) u.avatar = avatar;
     if (avatar !== undefined) u.avatar = avatar;
   }
   res.json({ ok: true, user: u });
