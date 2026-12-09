@@ -687,8 +687,8 @@ app.get("/map", (req, res) => {
         Object.keys(GEO).forEach(function(k) { var cleanK = k.replace(/^(г\.|с\.|пгт\.|п\.)\s*/i, "").toLowerCase(); if (cleanK.length >= 4 && fullTxt.includes(cleanK)) detectedV = k; });
       }
       var base = GEO[detectedV] || [43.798, 131.951];
-      var lat = base[0] + (Math.random() - 0.5) * 0.015;
-      var lng = base[1] + (Math.random() - 0.5) * 0.015;
+      var lat = p.exactGeo ? p.lat : (base[0] + (Math.random() - 0.5) * 0.015);
+      var lng = p.exactGeo ? p.lng : (base[1] + (Math.random() - 0.5) * 0.015);
       var icon = L.divIcon({ className: '', iconSize: null, html: '<div class="pin">' + (p.price || 'Цена') + '</div>' });
       L.marker([lat, lng], { icon: icon }).addTo(map).on('click', function() {
         if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(String(p.id));
