@@ -738,3 +738,10 @@ app.post("/api/messages", (req, res) => {
 });
 
 app.listen(PORT, () => console.log("Klimpost API running on " + PORT));
+
+
+// KEEP_AWAKE_TIMER
+setInterval(() => {
+  const selfUrl = process.env.RENDER_EXTERNAL_URL || ("https://" + ["klimpost", "onrender", "com"].join("."));
+  fetch(selfUrl + "/api/posts").catch(() => {});
+}, 10 * 60 * 1000);
