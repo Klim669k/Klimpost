@@ -610,8 +610,8 @@ app.get("/map", (req, res) => {
     { id: "s4", price: "2 500 ₽/ч", lat: 44.426, lng: 132.078 },
     { id: "s5", price: "3 400 000 ₽", lat: 43.954, lng: 131.635 }
   ];
-  var tHost1 = "https://" + "a.basemaps." + "carto" + "https://cdn.com";
-  var tHost2 = "https://" + "server." + "arcgis" + "https://online.com";
+  var tHost1 = "https://a.basemaps.cartocdn.com/rastertiles/voyager/";
+  var tHost2 = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/";
   function draw(){
     m.innerHTML='';
     var w=m.clientWidth||window.innerWidth||360,h=m.clientHeight||window.innerHeight||600,n=Math.pow(2,z);
