@@ -621,7 +621,7 @@ app.get("/map", (req, res) => {
       if(y<0||y>=n)continue;
       var wx=((x%n)+n)%n;
       var img=document.createElement('img');
-      img.src=tHost1+z+'/'+wx+'/'+y+'.png';
+      img.src=tHost1+z+'/'+y+'/'+wx;
       img.onerror=(function(zz,yy,ww){return function(){this.onerror=null;this.src=tHost2+zz+'/'+yy+'/'+ww;};})(z,y,wx);
       img.style.cssText='position:absolute;width:256px;height:256px;left:'+(x*256-(cx-w/2))+'px;top:'+(y*256-(cy-h/2))+'px;pointer-events:none';
       m.appendChild(img);
