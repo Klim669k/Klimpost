@@ -600,8 +600,8 @@ app.post("/api/auth/verify", (req, res) => {
 
 
 app.get("/map", (req, res) => {
-  const uLeaf = "https://" + "https://unpkg.com";
-  const uTile = "https://" + "https://cartocdn.com{z}/{x}/{y}.png";
+  const uLeaf = "https://unpkg.com";
+  const uTile = "https://cartocdn.com{z}/{x}/{y}.png";
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><link rel="stylesheet" href="${uLeaf}leaflet.css"/><script src="${uLeaf}leaflet.js"></script><style>html,body,#map{margin:0;padding:0;width:100%;height:100%;background:#dce7f2;font-family:sans-serif}.price-pin{background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}</style></head><body><div id="map"></div><script>
   var map = L.map('map', { zoomControl: true }).setView([44.05, 132.15], 8);
