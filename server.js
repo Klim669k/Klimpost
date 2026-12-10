@@ -757,7 +757,35 @@ app.get("/map", (req, res) => {
   </script></body></html>`);
 });
 
-app.get("/api/posts", (req, res) => res.json(db.posts));
+
+function attachDemoPhotos(list) {
+  const pics = {
+    prius: ["https://unsplash.com"],
+    suv: ["https://unsplash.com"],
+    firewood: ["https://unsplash.com"],
+    potato: ["https://unsplash.com"],
+    chicken: ["https://unsplash.com"],
+    roof: ["https://unsplash.com"],
+    house: ["https://unsplash.com"],
+    truck: ["https://unsplash.com"]
+  };
+  return (list || []).map(p => {
+    if (Array.isArray(p.photos) && p.photos.length > 0) return p;
+    const t = ((p.title || "") + " " + (p.sub || "") + " " + (p.desc || "")).toLowerCase();
+    let photos = [];
+    if (t.includes("prius") || t.includes("приус")) photos = pics.prius;
+    else if (t.includes("кроссовер") || t.includes("спасск")) photos = pics.suv;
+    else if (t.includes("дрова") || t.includes("берёза")) photos = pics.firewood;
+    else if (t.includes("картофел")) photos = pics.potato;
+    else if (t.includes("кур") || t.includes("птиц")) photos = pics.chicken;
+    else if (t.includes("профнастил") || t.includes("кровл")) photos = pics.roof;
+    else if (p.cat === "realty" || t.includes("дом") || t.includes("квартир")) photos = pics.house;
+    else if (p.cat === "services" || t.includes("грузовик") || t.includes("экскаватор")) photos = pics.truck;
+    return photos.length ? { ...p, photos } : p;
+  });
+}
+
+app.get("/api/posts", (req, res) => res.json(attachDemoPhotos(db.posts)));
 app.post("/api/posts", async (req, res) => {
   const p = { ...req.body, id: String(Date.now()), archived: false };
   db.posts.unshift(p);
