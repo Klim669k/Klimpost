@@ -760,14 +760,14 @@ app.get("/map", (req, res) => {
 
 function attachDemoPhotos(list) {
   const pics = {
-    prius: ["https://unsplash.com"],
-    suv: ["https://unsplash.com"],
-    firewood: ["https://unsplash.com"],
-    potato: ["https://unsplash.com"],
-    chicken: ["https://unsplash.com"],
-    roof: ["https://unsplash.com"],
-    house: ["https://unsplash.com"],
-    truck: ["https://unsplash.com"]
+    prius: ["https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=800&q=80"],
+    suv: ["https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80"],
+    firewood: ["https://images.unsplash.com/photo-1542382257-80dedb725088?auto=format&fit=crop&w=800&q=80"],
+    potato: ["https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=800&q=80"],
+    chicken: ["https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=800&q=80"],
+    roof: ["https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80"],
+    house: ["https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=800&q=80"],
+    truck: ["https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80"]
   };
   return (list || []).map(p => {
     if (Array.isArray(p.photos) && p.photos.length > 0) return p;
