@@ -672,6 +672,41 @@ app.post("/api/posts/view", (req, res) => {
   res.json({ ok: true, views: 1 });
 });
 
+
+// === АВТО-АРХИВ СТАРЫХ ОБЪЯВЛЕНИЙ И ПРИЁМ ЖАЛОБ ===
+function cleanOldPosts() {
+  if (!Array.isArray(db.posts)) return;
+  const now = Date.now();
+  let changed = false;
+  db.posts.forEach(p => {
+    if (p.archived) return;
+    const created = p.createdAt || now;
+    const maxAge = p.cat === "rides" ? (3 * 86400000) : (30 * 86400000);
+    if (now - created > maxAge) {
+      p.archived = true;
+      changed = true;
+    }
+  });
+  if (changed) saveDb();
+}
+setInterval(cleanOldPosts, 60 * 60 * 1000);
+
+app.post("/api/posts/report", (req, res) => {
+  const { postId, title, reason, reporterPhone } = req.body || {};
+  db.reports = db.reports || [];
+  db.reports.unshift({
+    id: "rep_" + Date.now(),
+    postId,
+    title: title || "Объявление",
+    reason: reason || "Жалоба от пользователя",
+    reporterPhone: reporterPhone || "Аноним",
+    date: new Date().toLocaleString("ru-RU", { timeZone: "Asia/Vladivostok" })
+  });
+  if (db.reports.length > 50) db.reports.length = 50;
+  saveDb();
+  res.json({ ok: true });
+});
+
 app.get("/api/admin/stats", (req, res) => {
   const a = db.analytics || { installs: {}, daily: {} };
   const today = new Date().toISOString().slice(0, 10);
@@ -695,7 +730,8 @@ app.get("/api/admin/stats", (req, res) => {
     activePosts,
     archivedPosts,
     totalViews,
-    totalBalance
+    totalBalance,
+    reports: db.reports || []
   });
 });
 
