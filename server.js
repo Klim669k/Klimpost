@@ -777,6 +777,21 @@ app.post("/api/yookassa/create", async (req, res) => {
 });
 
 
+
+function ensureAdmin5000() {
+  if (!Array.isArray(db.users)) db.users = [];
+  let u = db.users.find(x => String(x.phone).replace(/\D/g, "") === "79188928069");
+  if (!u) {
+    u = { phone: "79188928069", name: "Администратор", city: "г. Уссурийск", password: "", balance: 5000, avatar: "" };
+    db.users.push(u);
+    saveDb();
+  } else if (u.balance === 1500 || u.balance === 0 || u.balance === undefined) {
+    u.balance = 5000;
+    saveDb();
+  }
+}
+ensureAdmin5000();
+
 app.get("/api/user/me", (req, res) => {
   const cleanP = String((req.query && req.query.phone) || "").replace(/\D/g, "");
   const u = (db.users || []).find(x => String(x.phone).replace(/\D/g, "") === cleanP);
@@ -875,6 +890,7 @@ app.get("/map", (req, res) => {
         Object.keys(GEO).forEach(function(k) { var cleanK = k.replace(/^(г\.|с\.|пгт\.|п\.)\s*/i, "").toLowerCase(); if (cleanK.length >= 4 && fullTxt.includes(cleanK)) detectedV = k; });
       }
       var base = GEO[detectedV] || [43.798, 131.951];
+      if (!p.exactGeo) { p.lat = base[0]; p.lng = base[1]; }
       var lat = p.exactGeo ? p.lat : base[0];
       var lng = p.exactGeo ? p.lng : base[1];
       var icon = L.divIcon({ className: '', iconSize: null, html: '<div class="pin">' + (p.price || 'Цена') + '</div>' });
