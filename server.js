@@ -713,7 +713,7 @@ app.post("/api/yookassa/create", async (req, res) => {
   const idemKey = "kp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
   const auth = Buffer.from(shopId + ":" + secretKey).toString("base64");
   const apiUrl = "https://" + ["api", "yookassa", "ru"].join(".") + "/v3/payments";
-  const retUrl = "https://" + ["klimpost", "onrender", "com"].join(".") + "/";
+  const retUrl = "klimpost://payment-return";
   try {
     const r = await fetch(apiUrl, {
       method: "POST",
@@ -738,6 +738,41 @@ app.post("/api/yookassa/create", async (req, res) => {
   } catch (e) {
     return res.status(502).json({ ok: false, error: "Нет связи с ЮKassa" });
   }
+});
+
+
+app.get("/api/user/me", (req, res) => {
+  const cleanP = String((req.query && req.query.phone) || "").replace(/\D/g, "");
+  const u = (db.users || []).find(x => String(x.phone).replace(/\D/g, "") === cleanP);
+  if (!u) return res.status(404).json({ ok: false });
+  res.json({ ok: true, user: u });
+});
+
+app.post("/api/yookassa/check", async (req, res) => {
+  const { paymentId, phone } = req.body || {};
+  const shopId = process.env.YOOKASSA_SHOP_ID;
+  const secretKey = process.env.YOOKASSA_SECRET_KEY;
+  if (!paymentId || !shopId || !secretKey) return res.json({ ok: false });
+  db.paidIds = db.paidIds || {};
+  if (db.paidIds[paymentId]) return res.json({ ok: true, already: true });
+  try {
+    const auth = Buffer.from(shopId + ":" + secretKey).toString("base64");
+    const apiUrl = "https://" + ["api", "yookassa", "ru"].join(".") + "/v3/payments/" + encodeURIComponent(paymentId);
+    const r = await fetch(apiUrl, { headers: { "Authorization": "Basic " + auth } });
+    const d = await r.json();
+    if (d && d.status === "succeeded" && d.paid) {
+      db.paidIds[paymentId] = true;
+      const sum = Math.round(parseFloat((d.amount && d.amount.value) || "0"));
+      const cleanP = String(phone || (d.metadata && d.metadata.phone) || "").replace(/\D/g, "");
+      const u = (db.users || []).find(x => String(x.phone).replace(/\D/g, "") === cleanP);
+      if (u && sum > 0) {
+        u.balance = (u.balance || 0) + sum;
+        saveDb();
+        return res.json({ ok: true, credited: sum, balance: u.balance });
+      }
+    }
+  } catch (e) {}
+  res.json({ ok: false });
 });
 
 app.post("/api/yookassa/webhook", (req, res) => {
@@ -804,8 +839,8 @@ app.get("/map", (req, res) => {
         Object.keys(GEO).forEach(function(k) { var cleanK = k.replace(/^(г\.|с\.|пгт\.|п\.)\s*/i, "").toLowerCase(); if (cleanK.length >= 4 && fullTxt.includes(cleanK)) detectedV = k; });
       }
       var base = GEO[detectedV] || [43.798, 131.951];
-      var lat = p.exactGeo ? p.lat : (base[0] + (Math.random() - 0.5) * 0.015);
-      var lng = p.exactGeo ? p.lng : (base[1] + (Math.random() - 0.5) * 0.015);
+      var lat = p.exactGeo ? p.lat : base[0];
+      var lng = p.exactGeo ? p.lng : base[1];
       var icon = L.divIcon({ className: '', iconSize: null, html: '<div class="pin">' + (p.price || 'Цена') + '</div>' });
       L.marker([lat, lng], { icon: icon }).addTo(map).on('click', function() {
         if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(String(p.id));
@@ -837,7 +872,7 @@ function attachDemoPhotos(list) {
     else if (t.includes("картофел")) photos = pics.potato;
     else if (t.includes("кур") || t.includes("птиц")) photos = pics.chicken;
     else if (t.includes("профнастил") || t.includes("кровл")) photos = pics.roof;
-    else if (p.cat === "realty" || t.includes("дом") || t.includes("квартир")) photos = pics.house;
+    else if (p.cat === "realty" && (t.includes("дом") || t.includes("квартир") || t.includes("участ"))) photos = pics.house;
     else if (p.cat === "services" || t.includes("грузовик") || t.includes("экскаватор")) photos = pics.truck;
     return photos.length ? { ...p, photos } : p;
   });
