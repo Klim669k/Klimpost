@@ -699,6 +699,64 @@ app.get("/api/admin/stats", (req, res) => {
   });
 });
 
+
+// === ЮKASSA LIVE: СОЗДАНИЕ ПЛАТЕЖА И ВЕБХУК СБП ===
+app.post("/api/yookassa/create", async (req, res) => {
+  const { phone, amount } = req.body || {};
+  const shopId = process.env.YOOKASSA_SHOP_ID;
+  const secretKey = process.env.YOOKASSA_SECRET_KEY;
+  const val = Math.max(50, Number(amount) || 50).toFixed(2);
+  if (!shopId || !secretKey) {
+    return res.status(500).json({ ok: false, error: "Ключи ЮKassa не заданы в Render" });
+  }
+  const cleanP = String(phone || "").replace(/\D/g, "");
+  const idemKey = "kp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  const auth = Buffer.from(shopId + ":" + secretKey).toString("base64");
+  const apiUrl = "https://" + ["api", "yookassa", "ru"].join(".") + "/v3/payments";
+  const retUrl = "https://" + ["klimpost", "onrender", "com"].join(".") + "/";
+  try {
+    const r = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Basic " + auth,
+        "Idempotence-Key": idemKey
+      },
+      body: JSON.stringify({
+        amount: { value: val, currency: "RUB" },
+        capture: true,
+        confirmation: { type: "redirect", return_url: retUrl },
+        description: "Пополнение баланса Климпост (" + cleanP + ")",
+        metadata: { phone: cleanP }
+      })
+    });
+    const d = await r.json();
+    if (d && d.confirmation && d.confirmation.confirmation_url) {
+      return res.json({ ok: true, url: d.confirmation.confirmation_url, paymentId: d.id });
+    }
+    return res.status(400).json({ ok: false, error: (d && d.description) || "Ошибка ЮKassa" });
+  } catch (e) {
+    return res.status(502).json({ ok: false, error: "Нет связи с ЮKassa" });
+  }
+});
+
+app.post("/api/yookassa/webhook", (req, res) => {
+  const ev = req.body || {};
+  if (ev.event === "payment.succeeded" && ev.object && ev.object.paid) {
+    const metaPhone = ev.object.metadata && ev.object.metadata.phone;
+    const sum = Math.round(parseFloat((ev.object.amount && ev.object.amount.value) || "0"));
+    if (metaPhone && sum > 0) {
+      let u = (db.users || []).find(x => String(x.phone).replace(/\D/g, "") === String(metaPhone));
+      if (u) {
+        u.balance = (u.balance || 0) + sum;
+        saveDb();
+        console.log("YOOKASSA TOPUP OK:", metaPhone, "+" + sum);
+      }
+    }
+  }
+  res.status(200).send("OK");
+});
+
 app.get("/map", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>html,body,#map{margin:0;padding:0;width:100%;height:100%;background:#e6eef5;font-family:sans-serif}.pin{display:inline-block;width:max-content;background:#0f766e;color:#fff;padding:5px 9px;border-radius:12px;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}</style></head><body><div id="map"></div><script>
