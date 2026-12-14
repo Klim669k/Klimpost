@@ -1107,6 +1107,9 @@ app.post("/api/messages", (req, res) => {
   res.json({ ok: true, message: msg });
 });
 
+
+app.post("/api/auth/reset", (req, res) => { const clean=String(req.body.phone||"").replace(/\D/g,""); const pass=String(req.body.password||""); if(!clean||pass.length<4) return res.json({ok:false,error:"Пароль от 4 символов"}); let u=db.users.find(x=>String(x.phone).replace(/\D/g,"")===clean); if(!u){ u={id:"u_"+Date.now(),phone:clean,name:req.body.name||"Пользователь",city:req.body.city||"Приморский край",password:pass,balance:0}; db.users.push(u); } else { u.password=pass; } saveDb(); res.json({ok:true,user:u}); });
+
 app.listen(PORT, () => console.log("Klimpost API running on " + PORT));
 
 
