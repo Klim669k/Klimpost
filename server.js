@@ -871,7 +871,18 @@ app.get("/map", (req, res) => {
         { id: "s5", price: "3 400 000 ₽", lat: 43.954, lng: 131.635 }
       ];
     }
-    list.filter(function(p){ return !p.archived; }).forEach(function(p) {
+    
+    var qp = new URLSearchParams(window.location.search);
+    var fCat = qp.get('cat') || '';
+    var fSub = qp.get('sub') || '';
+    list = list.filter(function(p) {
+      if (p.archived) return false;
+      if (fCat && fCat !== 'all' && p.cat !== fCat) return false;
+      if (fSub && fSub !== 'Все' && p.sub !== fSub) return false;
+      return true;
+    });
+
+    list.forEach(function(p) {
       
     var GEO = {
       "г. Уссурийск": [43.798, 131.951], "с. Воздвиженка": [43.896, 131.928], "с. Новоникольск": [43.854, 131.868],
