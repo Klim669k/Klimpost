@@ -1,3 +1,33 @@
+
+let mongoCol = null;
+async function initMongoCloud() {
+  const uri = process.env.MONGO_URI || "";
+  if (!uri) return;
+  try {
+    const { MongoClient } = require("mongodb");
+    const client = new MongoClient(uri);
+    await client.connect();
+    mongoCol = client.db("klimpost").collection("state");
+    const doc = await mongoCol.findOne({ _id: "main_db" });
+    if (doc && doc.data) {
+      if (Array.isArray(doc.data.posts) && doc.data.posts.length > 0) db.posts = doc.data.posts;
+      if (Array.isArray(doc.data.users) && doc.data.users.length > 0) db.users = doc.data.users;
+      if (Array.isArray(doc.data.payments)) db.payments = doc.data.payments;
+      console.log("MONGO CLOUD LOADED POSTS:", db.posts.length, "USERS:", db.users.length);
+    } else {
+      await saveToMongoCloud();
+    }
+  } catch (e) {
+    console.error("Mongo init err:", e.message);
+  }
+}
+async function saveToMongoCloud() {
+  if (!mongoCol) return;
+  try {
+    await mongoCol.updateOne({ _id: "main_db" }, { $set: { data: db, updatedAt: Date.now() } }, { upsert: true });
+  } catch (e) {}
+}
+
 const http = require("http");
 const fs = require("fs");
 const https = require("https");
@@ -210,4 +240,5 @@ function autoSeedVillagesSafe() {
 }
 
 setTimeout(() => { try { autoSeedVillagesSafe(); } catch(e){} }, 3000);
+initMongoCloud();
 server.listen(3000, "0.0.0.0", () => console.log("KLIMPOST CLOUD SERVER RUNNING ON 3000!"));
