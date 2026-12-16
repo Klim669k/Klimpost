@@ -1,4 +1,36 @@
 
+function _normPhone(p) {
+  let c = String(p || "").replace(/\D/g, "");
+  if (c.startsWith("8")) c = "7" + c.slice(1);
+  if (c.length === 10 && c.startsWith("9")) c = "7" + c;
+  return c;
+}
+function _findUser(clean) {
+  if (!db.users || typeof db.users !== "object") db.users = {};
+  if (Array.isArray(db.users)) {
+    return db.users.find(u => u && _normPhone(u.phone) === clean) || null;
+  }
+  if (db.users[clean]) return db.users[clean];
+  for (const k of Object.keys(db.users)) {
+    const u = db.users[k];
+    if (u && (_normPhone(u.phone) === clean || _normPhone(k) === clean)) return u;
+  }
+  return null;
+}
+function _putUser(u) {
+  const clean = _normPhone(u.phone);
+  u.phone = clean;
+  if (!db.users || typeof db.users !== "object") db.users = {};
+  if (Array.isArray(db.users)) {
+    const idx = db.users.findIndex(x => x && _normPhone(x.phone) === clean);
+    if (idx !== -1) db.users[idx] = u; else _putUser(u);
+  } else {
+    db.users[clean] = u;
+  }
+  return u;
+}
+
+
 let mongoCol = null;
 async function initMongoCloud() {
   const uri = process.env.MONGO_URI || "";
@@ -44,11 +76,11 @@ const server = http.createServer(async (req, res) => {
     if (clean.startsWith("8")) clean = "7" + clean.slice(1);
     if (clean.length === 10 && clean.startsWith("9")) clean = "7" + clean;
     
-    let found = (db.users || []).find(u => String(u.phone).replace(/\D/g, "") === clean);
+    let found = _findUser(clean);
     if (!found && clean === "79188928069") {
       found = { id: "u_owner", phone: "79188928069", name: "Администратор", city: "с. Михайловка", password: "", balance: 100, createdAt: Date.now() };
-      if (!Array.isArray(db.users)) db.users = [];
-      db.users.push(found);
+      if (!db.users || typeof db.users !== 'object') db.users = {};
+      _putUser(found);
       if (typeof save === "function") save();
     }
   
@@ -90,7 +122,7 @@ const server = http.createServer(async (req, res) => {
         const secretKey = process.env.YOOKASSA_SECRET_KEY || "";
         const authHeader = "Basic " + Buffer.from(shopId + ":" + secretKey).toString("base64");
         if (!Array.isArray(db.payments)) db.payments = [];
-        if (!Array.isArray(db.users)) db.users = [];
+        if (!db.users || typeof db.users !== 'object') db.users = {};
         res.writeHead(200, { "Content-Type": "application/json" });
 
         if (req.url.includes("/create")) {
@@ -133,13 +165,13 @@ const server = http.createServer(async (req, res) => {
             if (!rec) { rec = { id: pid, phone, amount: addAmt, credited: false }; db.payments.push(rec); }
             if (!rec.credited && addAmt > 0) {
               rec.credited = true;
-              const u = db.users.find(x => String(x.phone).replace(/\D/g, "") === phone);
+              const u = _findUser(_normPhone(phone));
               if (u) {
                 u.balance = Number(u.balance || 0) + addAmt;
                 if (typeof save === "function") save();
               }
             }
-            const uNow = db.users.find(x => String(x.phone).replace(/\D/g, "") === phone);
+            const uNow = _findUser(_normPhone(phone));
             return res.end(JSON.stringify({ ok: true, status: "succeeded", user: uNow || null }));
           }
           return res.end(JSON.stringify({ ok: false, status: (j && j.status) || "pending" }));
@@ -200,12 +232,12 @@ const server = http.createServer(async (req, res) => {
         let clean = String(data.phone || "").replace(/\D/g, "");
         if (clean.startsWith("8")) clean = "7" + clean.slice(1);
         if (clean.length === 10 && clean.startsWith("9")) clean = "7" + clean;
-        if (!Array.isArray(db.users)) db.users = [];
+        if (!db.users || typeof db.users !== 'object') db.users = {};
         res.writeHead(200, { "Content-Type": "application/json" });
 
         if (req.url.includes("register")) {
           if (clean.length < 11) return res.end(JSON.stringify({ ok: false, error: "Введите корректный номер телефона" }));
-          let existing = db.users.find(u => String(u.phone).replace(/\D/g, "") === clean);
+          let existing = _findUser(clean);
           if (existing) {
             existing.password = String(data.password || existing.password || "123456");
             if (data.name) existing.name = String(data.name);
@@ -218,16 +250,16 @@ const server = http.createServer(async (req, res) => {
             city: String(data.city || "с. Михайловка"), password: String(data.password || "123456"),
             balance: 100, createdAt: Date.now()
           };
-          db.users.push(newUser);
+          _putUser(newUser);
           if (typeof save === "function") save();
           return res.end(JSON.stringify({ ok: true, user: newUser }));
         }
 
         if (req.url.includes("reset")) {
-          let existing = db.users.find(u => String(u.phone).replace(/\D/g, "") === clean);
+          let existing = _findUser(clean);
           if (!existing) {
             existing = { id: "u_" + Date.now(), phone: clean, name: "Житель Приморья", city: "с. Михайловка", password: String(data.password || data.newPassword || "123456"), balance: 100, createdAt: Date.now() };
-            db.users.push(existing);
+            _putUser(existing);
           } else {
             existing.password = String(data.password || data.newPassword || existing.password);
           }
@@ -235,7 +267,7 @@ const server = http.createServer(async (req, res) => {
           return res.end(JSON.stringify({ ok: true, user: existing }));
         }
 
-        const found = db.users.find(u => String(u.phone).replace(/\D/g, "") === clean);
+        const found = _findUser(clean);
         if (!found) return res.end(JSON.stringify({ ok: false, error: "Аккаунт не найден. Пройдите регистрацию по звонку" }));
         if (data.password && String(found.password) !== String(data.password)) {
           return res.end(JSON.stringify({ ok: false, error: "Неверный пароль. Восстановите его через звонок" }));
@@ -338,11 +370,11 @@ const server = http.createServer(async (req, res) => {
     try {
       const { phone, password, name, city } = JSON.parse(body || "{}");
       const clean = String(phone || "").replace(/\D/g, "");
-      if (!Array.isArray(db.users)) db.users = [];
+      if (!db.users || typeof db.users !== 'object') db.users = {};
       let u = db.users.find(x => String(x.phone).replace(/\D/g, "") === clean);
       if (!u) {
         u = { id: "u_" + Date.now(), phone: clean, name: name || "Пользователь", city: city || "Приморский край", password, balance: 0 };
-        db.users.push(u);
+        _putUser(u);
       } else {
         u.password = password;
       }
