@@ -39,67 +39,103 @@ const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db));
 const server = http.createServer(async (req, res) => {
 
   if (req.url && req.url.startsWith("/map")) {
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"/><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><style>html,body,#map{height:100%;margin:0;padding:0;background:#e5e7eb}#gps{position:fixed;bottom:18px;right:14px;z-index:999;background:#0d9488;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.35)}</style></head><body><div id="map"></div><button id="gps" onclick="findMe()">📍 Где я</button><script>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"/><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><style>html,body,#map{height:100%;margin:0;padding:0;background:#e5e7eb}#gps{position:fixed;bottom:18px;right:14px;z-index:999;background:#0d9488;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.35)}#detailSheet{display:none;position:fixed;inset:0;z-index:2000;background:#0f172a;color:#f8fafc;overflow-y:auto;padding:16px;font-family:sans-serif}</style></head><body><div id="map"></div><button id="gps" onclick="findMe()">📍 Где я</button><div id="detailSheet"><button onclick="document.getElementById('detailSheet').style.display='none'" style="background:#1e293b;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:800;font-size:14px;margin-bottom:12px">← Назад к карте</button><div id="detailBody"></div></div><script>
     const COORDS={"с. Михайловка":[43.933,132.011],"пгт. Новошахтинский":[43.996,131.956],"с. Абрамовка":[44.115,131.832],"с. Ивановка":[43.978,132.482],"с. Кремово":[44.018,132.164],"с. Ляличи":[44.088,132.283],"с. Осиновка":[44.032,132.228],"с. Первомайское":[43.951,131.912],"с. Ширяевка":[44.065,131.975],"г. Уссурийск":[43.797,131.952],"с. Борисовка":[43.829,131.805],"с. Воздвиженка":[43.898,131.925],"с. Новоникольск":[43.854,131.849],"с. Раковка":[43.776,132.211],"с. Черниговка":[44.331,132.559],"пгт. Сибирцево":[44.205,132.438],"с. Дмитриевка":[44.364,132.495],"с. Монастырище":[44.185,132.385],"с. Хороль":[44.426,132.073],"пгт. Ярославский":[44.188,132.128],"с. Покровка":[43.953,131.638],"пгт. Липовцы":[44.204,131.716],"с. Галенки":[44.062,131.765],"с. Камень-Рыболов":[44.747,132.041],"г. Спасск-Дальний":[44.597,132.818],"г. Владивосток":[43.115,131.885],"г. Артём":[43.359,132.188]};
+    window._ALL_POSTS=[];
+    function openPostCard(pid){
+      if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:"openPost",id:pid,postId:pid}));
+      const p=window._ALL_POSTS.find(x=>String(x.id)===String(pid));
+      if(!p)return;
+      const img=(p.photos&&p.photos[0])?"<img src='"+p.photos[0]+"' style='width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-bottom:12px'/>":"";
+      document.getElementById("detailBody").innerHTML=img+"<div style='font-size:22px;font-weight:900;color:#10b981;margin-bottom:6px'>"+(p.price||"")+"</div><div style='font-size:18px;font-weight:800;margin-bottom:8px'>"+(p.title||"")+"</div><div style='font-size:13px;color:#94a3b8;margin-bottom:12px'>📍 "+(p.district||"")+" • "+(p.village||"")+"</div><div style='font-size:14px;line-height:1.45;color:#e2e8f0;background:#1e293b;padding:12px;border-radius:12px;margin-bottom:16px'>"+(p.desc||"")+"</div><button onclick=\"alert('Войдите или зарегистрируйтесь во вкладке Кабинет, чтобы увидеть номер продавца')\" style='width:100%;background:#16a34a;color:#fff;border:none;border-radius:12px;padding:14px;font-weight:900;font-size:15px'>📞 Показать телефон</button>";
+      document.getElementById("detailSheet").style.display="block";
+    }
     const params=new URLSearchParams(location.search);
     const focus=(params.get("focus")||"").split(",")[0].trim();
-    const isPick=params.get("pick")==="1";
     const map=L.map("map",{crs:L.CRS.EPSG3395,zoomControl:false,attributionControl:false}).setView(COORDS[focus]||[44.0,132.2],focus&&COORDS[focus]?13:8);
     L.tileLayer("https://core-renderer-tiles.maps.yandex.net/tiles?l=map&x={x}&y={y}&z={z}&scale=2&lang=ru_RU",{maxZoom:18}).addTo(map);
-    let pickMarker=null;
-    if(isPick){
-      document.getElementById("gps").innerText="📍 Моё местоположение";
-      map.on("click",function(e){
-        const la=Number(e.latlng.lat.toFixed(6)),lo=Number(e.latlng.lng.toFixed(6));
-        if(pickMarker)map.removeLayer(pickMarker);
-        pickMarker=L.marker([la,lo]).addTo(map).bindPopup("<b>Точка выбрана!</b><br>"+la+", "+lo).openPopup();
-        if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:"pickCoords",lat:la,lon:lo}));
+    fetch("/api/posts").then(r=>r.json()).then(d=>{
+      const list=Array.isArray(d)?d:(d.posts||[]);
+      window._ALL_POSTS=list;
+      list.forEach((p,i)=>{
+        if(focus&&p.village!==focus)return;
+        const hasEx=Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))&&Number(p.lat)!==0;
+        const base=hasEx?[Number(p.lat),Number(p.lon)]:COORDS[p.village];
+        if(!base)return;
+        const lat=hasEx?base[0]:(base[0]+((i%5)-2)*0.0018);
+        const lon=hasEx?base[1]:(base[1]+(((i*3)%5)-2)*0.0022);
+        const img=(p.photos&&p.photos[0])?("<img src='"+p.photos[0]+"' style='width:100%;height:90px;object-fit:cover;border-radius:8px;margin-bottom:6px'/>"):"";
+        const card="<div onclick=\"openPostCard('"+p.id+"')\" style='min-width:190px;font-family:sans-serif;cursor:pointer'>"+img+"<div style='font-weight:800;font-size:13px;color:#0f172a;margin-bottom:3px'>"+(p.title||"")+"</div><div style='font-weight:900;font-size:14px;color:#0d9488'>"+(p.price||"")+"</div><div style='font-size:11px;color:#64748b;margin-top:2px'>📍 "+(p.village||"")+" • <span style='color:#0d9488;font-weight:800'>Открыть →</span></div></div>";
+        L.marker([lat,lon]).addTo(map).bindPopup(card);
       });
-    }else{
-      fetch("/api/posts").then(r=>r.json()).then(d=>{
-        const list=Array.isArray(d)?d:(d.posts||[]); window._ALL_POSTS=list;
-        list.forEach((p,i)=>{
-          if(focus&&p.village!==focus)return;
-          const hasEx=Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))&&Number(p.lat)!==0;
-          const base=hasEx?[Number(p.lat),Number(p.lon)]:COORDS[p.village];
-          if(!base)return;
-          const lat=hasEx?base[0]:(base[0]+((i%5)-2)*0.0018);
-          const lon=hasEx?base[1]:(base[1]+(((i*3)%5)-2)*0.0022);
-          const img=(p.photos&&p.photos[0])?("<img src='"+p.photos[0]+"' style='width:100%;height:90px;object-fit:cover;border-radius:8px;margin-bottom:6px'/>"):"";
-          const card="<div onclick=\"openPostCard('"+p.id+"')\" style='min-width:190px;font-family:sans-serif;cursor:pointer'>"+img+"<div style='font-weight:800;font-size:13px;color:#0f172a;margin-bottom:3px'>"+(p.title||"")+"</div><div style='font-weight:900;font-size:14px;color:#0d9488'>"+(p.price||"")+"</div><div style='font-size:11px;color:#64748b;margin-top:2px'>📍 "+(p.village||"")+" • <span style='color:#0d9488;font-weight:800'>Открыть →</span></div></div>";
-          L.marker([lat,lon]).addTo(map).bindPopup(card);
-        });
-      });
-    }
-    function findMe(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{const la=Number(pos.coords.latitude.toFixed(6)),lo=Number(pos.coords.longitude.toFixed(6));map.setView([la,lo],15);if(isPick){if(pickMarker)map.removeLayer(pickMarker);pickMarker=L.marker([la,lo]).addTo(map).bindPopup("Моё местоположение").openPopup();if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:"pickCoords",lat:la,lon:lo}));}else{L.circleMarker([la,lo],{radius:8,color:"#0d9488"}).addTo(map).bindPopup("Вы здесь").openPopup();}});}}
-    </script>
-    <div id="detailSheet" style="display:none;position:fixed;inset:0;z-index:2000;background:#0f172a;color:#f8fafc;overflow-y:auto;padding:16px;font-family:sans-serif">
-      <button onclick="document.getElementById('detailSheet').style.display='none'" style="background:#1e293b;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:800;font-size:14px;margin-bottom:12px">← Назад к карте</button>
-      <div id="detailBody"></div>
-    </div>
-    <script>
-    window._ALL_POSTS = [];
-    function openPostCard(pid) {
-      if (window.ReactNativeWebView) {
-        window.ReactNativeWebView.postMessage(JSON.stringify({ type: "openPost", id: pid, postId: pid }));
-      }
-      const p = window._ALL_POSTS.find(x => String(x.id) === String(pid));
-      if (!p) return;
-      const img = (p.photos && p.photos[0]) ? "<img src='" + p.photos[0] + "' style='width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-bottom:12px'/>" : "";
-      document.getElementById("detailBody").innerHTML = img +
-        "<div style='font-size:22px;font-weight:900;color:#10b981;margin-bottom:6px'>" + (p.price || "") + "</div>" +
-        "<div style='font-size:18px;font-weight:800;margin-bottom:8px'>" + (p.title || "") + "</div>" +
-        "<div style='font-size:13px;color:#94a3b8;margin-bottom:12px'>📍 " + (p.district || "") + " • " + (p.village || "") + "</div>" +
-        "<div style='font-size:14px;line-height:1.45;color:#e2e8f0;background:#1e293b;padding:12px;border-radius:12px;margin-bottom:16px'>" + (p.desc || "") + "</div>" +
-        "<button onclick=\"if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'goAuth'}));alert('Войдите или зарегистрируйтесь во вкладке Кабинет, чтобы увидеть номер продавца');\" style='width:100%;background:#16a34a;color:#fff;border:none;border-radius:12px;padding:14px;font-weight:900;font-size:15px'>📞 Показать телефон</button>";
-      document.getElementById("detailSheet").style.display = "block";
-    }
-    </script>
-  
-</body></html>`;
+    });
+    function findMe(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{const la=Number(pos.coords.latitude.toFixed(6)),lo=Number(pos.coords.longitude.toFixed(6));map.setView([la,lo],15);L.circleMarker([la,lo],{radius:8,color:"#0d9488"}).addTo(map).bindPopup("Вы здесь").openPopup();});}}
+    </script></body></html>`;
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     return res.end(html);
   }
+
+
+  if (req.url && (req.url.startsWith("/api/auth/") || req.url.startsWith("/api/login") || req.url.startsWith("/api/register")) && req.method === "POST") {
+    let rawBody = "";
+    req.on("data", chunk => rawBody += chunk);
+    req.on("end", () => {
+      try {
+        const data = JSON.parse(rawBody || "{}");
+        let clean = String(data.phone || "").replace(/\D/g, "");
+        if (clean.startsWith("8")) clean = "7" + clean.slice(1);
+        if (clean.length === 10 && clean.startsWith("9")) clean = "7" + clean;
+        if (!Array.isArray(db.users)) db.users = [];
+        res.writeHead(200, { "Content-Type": "application/json" });
+
+        if (req.url.includes("register")) {
+          if (clean.length < 11) return res.end(JSON.stringify({ ok: false, error: "Введите корректный номер телефона" }));
+          let existing = db.users.find(u => String(u.phone).replace(/\D/g, "") === clean);
+          if (existing) {
+            existing.password = String(data.password || existing.password || "123456");
+            if (data.name) existing.name = String(data.name);
+            if (data.city) existing.city = String(data.city);
+            if (typeof save === "function") save();
+            return res.end(JSON.stringify({ ok: true, user: existing }));
+          }
+          const newUser = {
+            id: "u_" + Date.now(), phone: clean, name: String(data.name || "Житель Приморья"),
+            city: String(data.city || "с. Михайловка"), password: String(data.password || "123456"),
+            balance: 100, createdAt: Date.now()
+          };
+          db.users.push(newUser);
+          if (typeof save === "function") save();
+          return res.end(JSON.stringify({ ok: true, user: newUser }));
+        }
+
+        if (req.url.includes("reset")) {
+          let existing = db.users.find(u => String(u.phone).replace(/\D/g, "") === clean);
+          if (!existing) {
+            existing = { id: "u_" + Date.now(), phone: clean, name: "Житель Приморья", city: "с. Михайловка", password: String(data.password || data.newPassword || "123456"), balance: 100, createdAt: Date.now() };
+            db.users.push(existing);
+          } else {
+            existing.password = String(data.password || data.newPassword || existing.password);
+          }
+          if (typeof save === "function") save();
+          return res.end(JSON.stringify({ ok: true, user: existing }));
+        }
+
+        const found = db.users.find(u => String(u.phone).replace(/\D/g, "") === clean);
+        if (!found) return res.end(JSON.stringify({ ok: false, error: "Аккаунт не найден. Пройдите регистрацию по звонку" }));
+        if (data.password && String(found.password) !== String(data.password)) {
+          return res.end(JSON.stringify({ ok: false, error: "Неверный пароль. Восстановите его через звонок" }));
+        }
+        return res.end(JSON.stringify({ ok: true, user: found }));
+      } catch (e) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: false, error: "Ошибка сервера: " + String(e.message || e) }));
+      }
+    });
+    return;
+  }
+
+
+  
 
   if (req.url && req.url.startsWith("/api/sms/send") && req.method === "POST") {
     let rawBody = "";
