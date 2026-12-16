@@ -91,4 +91,27 @@ const server = http.createServer((req, res) => {
   });
 });
 
+
+function cleanDupesOnBoot() {
+  if (!Array.isArray(db.posts)) return;
+  const goodPhotos = db.posts
+    .filter(p => Array.isArray(p.photos) && p.photos.length > 0 && String(p.photos[0]).length > 40)
+    .map(p => p.photos[0]);
+  const seen = new Set();
+  const res = [];
+  let i = 0;
+  for (const p of db.posts) {
+    const key = String(p.title || "").trim() + "|" + String(p.village || "").trim();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (Array.isArray(p.photos) && p.photos.length > 0 && String(p.photos[0]).length <= 40 && goodPhotos.length > 0) {
+      p.photos = [goodPhotos[i++ % goodPhotos.length]];
+    }
+    res.push(p);
+  }
+  db.posts = res;
+  saveDb();
+}
+
+setTimeout(() => { try { cleanDupesOnBoot(); } catch(e){} }, 5000);
 server.listen(3000, "0.0.0.0", () => console.log("KLIMPOST CLOUD SERVER RUNNING ON 3000!"));
