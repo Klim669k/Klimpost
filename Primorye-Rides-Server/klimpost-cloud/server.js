@@ -47,7 +47,23 @@ const server = http.createServer(async (req, res) => {
     const focus=(params.get("focus")||"").split(",")[0].trim();
     const map=L.map("map",{crs:L.CRS.EPSG3395,zoomControl:false,attributionControl:false}).setView(COORDS[focus]||[44.0,132.2], focus&&COORDS[focus]?13:8);
     L.tileLayer("https://core-renderer-tiles.maps.yandex.net/tiles?l=map&x={x}&y={y}&z={z}&scale=2&lang=ru_RU",{maxZoom:18}).addTo(map);
-    fetch("/api/posts").then(r=>r.json()).then(d=>{
+    
+    const isPick = params.get("pick") === "1";
+    let pickMarker = null;
+    if (isPick) {
+      document.getElementById("gps").innerText = "📍 Моё местоположение";
+      map.on("click", function(e) {
+        const lat = Number(e.latlng.lat.toFixed(6));
+        const lon = Number(e.latlng.lng.toFixed(6));
+        if (pickMarker) map.removeLayer(pickMarker);
+        pickMarker = L.marker([lat, lon]).addTo(map).bindPopup("<b>Точка выбрана!</b><br>" + lat + ", " + lon).openPopup();
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: "pickCoords", lat: lat, lon: lon }));
+        }
+      });
+    }
+  
+    if (!isPick) fetch("/api/posts").then(r=>r.json()).then(d=>{
       const list=Array.isArray(d)?d:(d.posts||[]);
       list.forEach((p,i)=>{
         if(focus && p.village!==focus) return;
@@ -59,7 +75,7 @@ const server = http.createServer(async (req, res) => {
         const imgHtml=(p.photos&&p.photos[0])?("<img src='"+p.photos[0]+"' style='width:100%;height:95px;object-fit:cover;border-radius:8px;margin-bottom:6px'/>"):""; L.marker([lat,lon]).addTo(map).bindPopup("<div onclick=\"if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'openPost',id:'"+p.id+"',postId:'"+p.id+"'}))\" style='min-width:195px;font-family:sans-serif;cursor:pointer'>"+imgHtml+"<div style='font-weight:800;font-size:13px;color:#0f172a;margin-bottom:3px'>"+(p.title||"")+"</div><div style='font-weight:900;font-size:14px;color:#0d9488'>"+(p.price||"")+"</div><div style='font-size:11px;color:#64748b;margin-top:2px'>📍 "+(p.village||"")+" • <span style='color:#0d9488;font-weight:800'>Открыть →</span></div></div>");
       });
     });
-    function findMe(){ if(navigator.geolocation){ navigator.geolocation.getCurrentPosition(pos=>{ map.setView([pos.coords.latitude,pos.coords.longitude],14); L.circleMarker([pos.coords.latitude,pos.coords.longitude],{radius:8,color:"#0d9488"}).addTo(map).bindPopup("Вы здесь").openPopup(); }); } }
+    function findMe(){ if(navigator.geolocation){ navigator.geolocation.getCurrentPosition(pos=>{ const la=Number(pos.coords.latitude.toFixed(6)), lo=Number(pos.coords.longitude.toFixed(6)); map.setView([la,lo],15); if(isPick){ if(pickMarker) map.removeLayer(pickMarker); pickMarker=L.marker([la,lo]).addTo(map).bindPopup("Моё местоположение").openPopup(); if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({type:"pickCoords",lat:la,lon:lo})); } else { L.circleMarker([la,lo],{radius:8,color:"#0d9488"}).addTo(map).bindPopup("Вы здесь").openPopup(); } }); } }
     </script></body></html>`;
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     return res.end(html);
