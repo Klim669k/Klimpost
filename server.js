@@ -52,8 +52,8 @@ const server = http.createServer(async (req, res) => {
     }
     const params=new URLSearchParams(location.search);
     const focus=(params.get("focus")||"").split(",")[0].trim();
-    const map=L.map("map",{crs:L.CRS.EPSG3395,zoomControl:false,attributionControl:false}).setView(COORDS[focus]||[44.0,132.2],focus&&COORDS[focus]?13:8);
-    L.tileLayer("https://core-renderer-tiles.maps.yandex.net/tiles?l=map&x={x}&y={y}&z={z}&scale=2&lang=ru_RU",{maxZoom:18}).addTo(map);
+    const map=L.map("map",{zoomControl:false,attributionControl:false}).setView(COORDS[focus]||[44.0,132.2],focus&&COORDS[focus]?13:8);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:18}).addTo(map);
     fetch("/api/posts").then(r=>r.json()).then(d=>{
       const list=Array.isArray(d)?d:(d.posts||[]);
       window._ALL_POSTS=list;
