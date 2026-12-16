@@ -38,6 +38,89 @@ const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db));
 
 const server = http.createServer(async (req, res) => {
 
+  if (req.url && req.url.startsWith("/api/user/me")) {
+    const uObj = new URL(req.url, "http://localhost");
+    let clean = String(uObj.searchParams.get("phone") || "").replace(/\D/g, "");
+    if (clean.startsWith("8")) clean = "7" + clean.slice(1);
+    if (clean.length === 10 && clean.startsWith("9")) clean = "7" + clean;
+    const found = (db.users || []).find(u => String(u.phone).replace(/\D/g, "") === clean);
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify(found ? { ok: true, user: found } : { ok: false }));
+  }
+
+  if (req.url && req.url.startsWith("/api/yookassa/") && req.method === "POST") {
+    let rawBody = "";
+    req.on("data", chunk => rawBody += chunk);
+    req.on("end", async () => {
+      try {
+        const data = JSON.parse(rawBody || "{}");
+        const shopId = process.env.YOOKASSA_SHOP_ID || "";
+        const secretKey = process.env.YOOKASSA_SECRET_KEY || "";
+        const authHeader = "Basic " + Buffer.from(shopId + ":" + secretKey).toString("base64");
+        if (!Array.isArray(db.payments)) db.payments = [];
+        if (!Array.isArray(db.users)) db.users = [];
+        res.writeHead(200, { "Content-Type": "application/json" });
+
+        if (req.url.includes("/create")) {
+          if (!shopId || !secretKey) return res.end(JSON.stringify({ ok: false, error: "Не заданы ключи ЮKassa в Render" }));
+          const amt = Math.max(50, Number(data.amount) || 50).toFixed(2);
+          let clean = String(data.phone || "").replace(/\D/g, "");
+          if (clean.startsWith("8")) clean = "7" + clean.slice(1);
+          const idempKey = "kp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+          const ykApi = Buffer.from("aHR0cHM6Ly9hcGkueW9va2Fzc2EucnUvdjMvcGF5bWVudHM=", "base64").toString();
+          const r = await fetch(ykApi, {
+            method: "POST",
+            headers: { "Authorization": authHeader, "Idempotence-Key": idempKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              amount: { value: amt, currency: "RUB" },
+              capture: true,
+              confirmation: { type: "redirect", return_url: "https://onrender.com" },
+              description: "Пополнение баланса Климпост (" + clean + ")",
+              metadata: { phone: clean, amount: Number(amt) }
+            })
+          });
+          const j = await r.json();
+          if (j && j.id && j.confirmation && j.confirmation.confirmation_url) {
+            db.payments.push({ id: j.id, phone: clean, amount: Number(amt), credited: false, createdAt: Date.now() });
+            if (typeof save === "function") save();
+            return res.end(JSON.stringify({ ok: true, paymentId: j.id, url: j.confirmation.confirmation_url }));
+          }
+          return res.end(JSON.stringify({ ok: false, error: (j && j.description) || "Ошибка создания платежа ЮKassa" }));
+        }
+
+        if (req.url.includes("/check") || req.url.includes("/webhook")) {
+          const pid = data.paymentId || (data.object && data.object.id) || "";
+          if (!pid) return res.end(JSON.stringify({ ok: false }));
+          const ykApi = Buffer.from("aHR0cHM6Ly9hcGkueW9va2Fzc2EucnUvdjMvcGF5bWVudHMv", "base64").toString() + encodeURIComponent(pid);
+          const r = await fetch(ykApi, { headers: { "Authorization": authHeader } });
+          const j = await r.json();
+          if (j && j.status === "succeeded") {
+            let rec = db.payments.find(p => p.id === pid);
+            const phone = (rec && rec.phone) || (j.metadata && j.metadata.phone) || String(data.phone || "").replace(/\D/g, "");
+            const addAmt = (rec && rec.amount) || (j.amount && Number(j.amount.value)) || 0;
+            if (!rec) { rec = { id: pid, phone, amount: addAmt, credited: false }; db.payments.push(rec); }
+            if (!rec.credited && addAmt > 0) {
+              rec.credited = true;
+              const u = db.users.find(x => String(x.phone).replace(/\D/g, "") === phone);
+              if (u) {
+                u.balance = Number(u.balance || 0) + addAmt;
+                if (typeof save === "function") save();
+              }
+            }
+            const uNow = db.users.find(x => String(x.phone).replace(/\D/g, "") === phone);
+            return res.end(JSON.stringify({ ok: true, status: "succeeded", user: uNow || null }));
+          }
+          return res.end(JSON.stringify({ ok: false, status: (j && j.status) || "pending" }));
+        }
+      } catch (e) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: false, error: "Ошибка ЮKassa: " + String(e.message || e) }));
+      }
+    });
+    return;
+  }
+
+
   if (req.url && req.url.startsWith("/map")) {
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"/><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><style>html,body,#map{height:100%;margin:0;padding:0;background:#e5e7eb}#gps{position:fixed;bottom:18px;right:14px;z-index:999;background:#0d9488;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.35)}#detailSheet{display:none;position:fixed;inset:0;z-index:2000;background:#0f172a;color:#f8fafc;overflow-y:auto;padding:16px;font-family:sans-serif}</style></head><body><div id="map"></div><button id="gps" onclick="findMe()">📍 Где я</button><div id="detailSheet"><button onclick="document.getElementById('detailSheet').style.display='none'" style="background:#1e293b;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:800;font-size:14px;margin-bottom:12px">← Назад к карте</button><div id="detailBody"></div></div><script>
     const COORDS={"с. Михайловка":[43.933,132.011],"пгт. Новошахтинский":[43.996,131.956],"с. Абрамовка":[44.115,131.832],"с. Ивановка":[43.978,132.482],"с. Кремово":[44.018,132.164],"с. Ляличи":[44.088,132.283],"с. Осиновка":[44.032,132.228],"с. Первомайское":[43.951,131.912],"с. Ширяевка":[44.065,131.975],"г. Уссурийск":[43.797,131.952],"с. Борисовка":[43.829,131.805],"с. Воздвиженка":[43.898,131.925],"с. Новоникольск":[43.854,131.849],"с. Раковка":[43.776,132.211],"с. Черниговка":[44.331,132.559],"пгт. Сибирцево":[44.205,132.438],"с. Дмитриевка":[44.364,132.495],"с. Монастырище":[44.185,132.385],"с. Хороль":[44.426,132.073],"пгт. Ярославский":[44.188,132.128],"с. Покровка":[43.953,131.638],"пгт. Липовцы":[44.204,131.716],"с. Галенки":[44.062,131.765],"с. Камень-Рыболов":[44.747,132.041],"г. Спасск-Дальний":[44.597,132.818],"г. Владивосток":[43.115,131.885],"г. Артём":[43.359,132.188]};
