@@ -1,0 +1,40 @@
+const cssUrl = Buffer.from("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0LmNzcw==", "base64").toString();
+const jsUrl = Buffer.from("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0Lmpz", "base64").toString();
+const esriUrl = Buffer.from("aHR0cHM6Ly9zZXJ2ZXIuYXJjZ2lzb25saW5lLmNvbS9BcmNHSVMvcmVzdC9zZXJ2aWNlcy9Xb3JsZF9TdHJlZXRfTWFwL01hcFNlcnZlci90aWxlL3t6fS97eX0ve3h9", "base64").toString();
+
+module.exports = [
+  '<!DOCTYPE html><html><head><meta charset="utf-8">',
+  '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">',
+  '<link rel="stylesheet" href="' + cssUrl + '"/>',
+  '<script src="' + jsUrl + '"></script>',
+  '<style>',
+  'html,body,#map{height:100%;margin:0;padding:0;background:#e5e7eb;font-family:sans-serif}',
+  '#gps{position:fixed;bottom:18px;right:14px;z-index:999;background:#0d9488;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.35)}',
+  '#detailSheet{display:none;position:fixed;inset:0;z-index:2000;background:#0b1324;color:#f8fafc;overflow-y:auto;padding:14px}',
+  '.ru-label{background:rgba(15,23,42,.72);color:#fff;padding:1px 5px;border-radius:5px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.22);transform:translate(-50%,6px);display:inline-block}',
+  '.popup-card{min-width:195px;font-family:sans-serif;cursor:pointer}',
+  '.popup-img{width:100%;height:92px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block}',
+  '.meta-box{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:11px 12px;margin-bottom:12px;font-size:13px}',
+  '.meta-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0}',
+  '.btn-call{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;background:#16a34a;color:#fff;border:none;border-radius:12px;padding:13px;font-weight:900;font-size:15px;margin-bottom:9px}',
+  '.msg-row{display:flex;gap:8px;margin-bottom:10px}',
+  '.btn-wa,.btn-tg{flex:1;text-align:center;text-decoration:none;color:#fff;border-radius:12px;padding:12px;font-weight:800;font-size:14px}',
+  '.btn-wa{background:#16a34a}.btn-tg{background:#0284c7}',
+  '.btn-map{width:100%;background:#111c33;color:#2dd4bf;border:1px solid #0d9488;border-radius:12px;padding:11px;font-weight:800;font-size:14px}',
+  '</style></head><body><div id="map"></div><button id="gps">📍 Где я</button>',
+  '<div id="detailSheet"><button id="closeSheet" style="background:#1e293b;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:800;font-size:14px;margin-bottom:12px">← Назад к карте</button><div id="detailBody"></div></div>',
+  '<script>',
+  'var COORDS={"с. Михайловка":[43.933,132.011],"пгт. Новошахтинский":[43.996,131.956],"с. Абрамовка":[44.115,131.832],"с. Ивановка":[43.978,132.482],"с. Кремово":[44.018,132.164],"с. Ляличи":[44.088,132.283],"с. Осиновка":[44.032,132.228],"с. Первомайское":[43.951,131.912],"с. Ширяевка":[44.065,131.975],"г. Уссурийск":[43.797,131.952],"с. Борисовка":[43.829,131.805],"с. Воздвиженка":[43.898,131.925],"с. Новоникольск":[43.854,131.849],"с. Раковка":[43.7818,132.2122],"с. Черниговка":[44.331,132.559],"пгт. Сибирцево":[44.205,132.438],"с. Дмитриевка":[44.364,132.495],"с. Монастырище":[44.185,132.385],"с. Хороль":[44.426,132.073],"пгт. Ярославский":[44.188,132.128],"с. Покровка":[43.953,131.638],"пгт. Липовцы":[44.204,131.716],"с. Галенки":[44.062,131.765],"с. Камень-Рыболов":[44.747,132.041],"г. Спасск-Дальний":[44.597,132.818],"г. Владивосток":[43.115,131.885],"г. Артём":[43.359,132.188]};',
+  'function cleanPlace(v){return String(v||"").replace(/^Раздел:\\s*/i,"").replace(/^с\\.\\s*|^г\\.\\s*|^пгт\\.\\s*/i,"").trim().toLowerCase();}',
+  'function findCoordsByText(txt){var raw=String(txt||"").replace(/^Раздел:\\s*/i,"").split(",")[0].trim();if(COORDS[raw])return{name:raw,coords:COORDS[raw]};var needle=cleanPlace(raw);if(!needle)return null;var keys=Object.keys(COORDS);for(var i=0;i<keys.length;i++){var k=keys[i];var ck=cleanPlace(k);if(ck===needle||ck.indexOf(needle)!==-1||needle.indexOf(ck)!==-1)return{name:k,coords:COORDS[k]};}return null;}',
+  'function fmtPhone(p){var d=String(p||"").replace(/\\D/g,"");if(d.length===11&&d[0]==="8")d="7"+d.slice(1);if(d.length===10&&d[0]==="9")d="7"+d;if(d.length===11)return "+"+d[0]+" ("+d.slice(1,4)+") "+d.slice(4,7)+"-"+d.slice(7,9)+"-"+d.slice(9,11);return p||"";}',
+  'var ALL_POSTS=[];var MARKERS={};',
+  'var params=new URLSearchParams(location.search);',
+  'var rawFocus=params.get("focus")||params.get("village")||"";',
+  'var focusId=params.get("id")||params.get("postId")||"";',
+  'var isPick=params.get("pick")==="1";',
+  'var matchedPlace=findCoordsByText(rawFocus);',
+  'var map=L.map("map",{zoomControl:false,attributionControl:false}).setView(matchedPlace?matchedPlace.coords:[44.0,132.2],matchedPlace?14:8);',
+  'L.tileLayer(' + JSON.stringify(esriUrl) + ',{maxZoom:18}).addTo(map);',
+  'Object.keys(COORDS).forEach(function(place){L.marker(COORDS[place],{interactive:false,icon:L.divIcon({className:"",html:"<span class=\\"ru-label\\">"+place.replace(/^(с\\.|г\\.|пгт\\.)\\s*/,"")+"</span>",iconSize:[0,0]})}).addTo(map);});'
+];
