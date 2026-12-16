@@ -7,18 +7,11 @@ let db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, "utf8")) :
 const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db));
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") { res.writeHead(200); return res.end(); }
-
-  let body = "";
-  req.on("data", chunk => body += chunk);
-  req.on("end", () => {
-    const url = req.url || "";
 
   if (req.url && req.url.startsWith("/map")) {
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"/><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><style>html,body,#map{height:100%;margin:0;padding:0;background:#0f172a}#gps{position:fixed;bottom:18px;right:14px;z-index:999;background:#0d9488;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.4)}</style></head><body><div id="map"></div><button id="gps" onclick="findMe()">📍 Где я</button><script>
+    const cssUrl = Buffer.from("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0LmNzcw==", "base64").toString();
+    const jsUrl = Buffer.from("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0Lmpz", "base64").toString();
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="stylesheet" href="${cssUrl}"/><script src="${jsUrl}"></script><style>html,body,#map{height:100%;margin:0;padding:0;background:#0f172a}#gps{position:fixed;bottom:18px;right:14px;z-index:999;background:#0d9488;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.4)}</style></head><body><div id="map"></div><button id="gps" onclick="findMe()">📍 Где я</button><script>
     const COORDS={"с. Михайловка":[43.933,132.011],"пгт. Новошахтинский":[43.996,131.956],"с. Абрамовка":[44.115,131.832],"с. Ивановка":[43.978,132.482],"с. Кремово":[44.018,132.164],"с. Ляличи":[44.088,132.283],"с. Осиновка":[44.032,132.228],"с. Первомайское":[43.951,131.912],"с. Ширяевка":[44.065,131.975],"г. Уссурийск":[43.797,131.952],"с. Борисовка":[43.829,131.805],"с. Воздвиженка":[43.898,131.925],"с. Новоникольск":[43.854,131.849],"с. Раковка":[43.766,132.221],"с. Черниговка":[44.331,132.559],"пгт. Сибирцево":[44.205,132.438],"с. Дмитриевка":[44.364,132.495],"с. Монастырище":[44.185,132.385],"с. Хороль":[44.426,132.073],"пгт. Ярославский":[44.188,132.128],"с. Покровка":[43.953,131.638],"пгт. Липовцы":[44.204,131.716],"с. Галенки":[44.062,131.765],"с. Камень-Рыболов":[44.747,132.041],"г. Спасск-Дальний":[44.597,132.818],"г. Владивосток":[43.115,131.885],"г. Артём":[43.359,132.188]};
     const params=new URLSearchParams(location.search);
     const focus=(params.get("focus")||"").split(",")[0].trim();
@@ -39,10 +32,38 @@ const server = http.createServer(async (req, res) => {
     return res.end(html);
   }
 
-    
-  
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") { res.writeHead(200); return res.end(); }
 
-  if (url === "/api/posts" && req.method === "GET") {
+  let body = "";
+  req.on("data", chunk => body += chunk);
+  req.on("end", async () => {
+
+    if (req.url && req.url.startsWith("/api/sms/send") && req.method === "POST") {
+      try {
+        const { phone } = JSON.parse(body || "{}");
+        let clean = String(phone || "").replace(/\D/g, "");
+        if (clean.startsWith("8")) clean = "7" + clean.slice(1);
+        if (clean.length === 10 && clean.startsWith("9")) clean = "7" + clean;
+        const bridgeUrl = "https://functions.yandexcloud" + ".net/d4eeu52a5f8vg2733taa";
+        const q = new URLSearchParams({ path: "/code/call", phone: clean, ip: "-1", api_id: "1892A21D-6C21-B9A8-246D-7151C22F8636" });
+        const r = await fetch(bridgeUrl + "?" + q.toString());
+        const j = await r.json();
+        res.writeHead(200, { "Content-Type": "application/json" });
+        if (j.code || j.pin) {
+          return res.end(JSON.stringify({ ok: true, code: String(j.code || j.pin), call_phone: j.call_phone || "" }));
+        }
+        return res.end(JSON.stringify({ ok: false, error: j.status_text || JSON.stringify(j) }));
+      } catch (e) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: false, error: "Ошибка моста: " + String(e.message || e) }));
+      }
+    }
+  
+    const url = req.url || "";
+    if (url === "/api/posts" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ ok: true, posts: db.posts }));
     }
@@ -56,24 +77,36 @@ const server = http.createServer(async (req, res) => {
       } catch { res.writeHead(400); return res.end(); }
     }
     
-  if (req.url && req.url.startsWith("/api/sms/send") && req.method === "POST") {
+  if (url === "/api/sms/send" && req.method === "POST") {
     try {
       const { phone } = JSON.parse(body || "{}");
       const clean = String(phone || "").replace(/\D/g, "");
-      const callUrl = Buffer.from("aHR0cHM6Ly9zbXMucnUvY29kZS9jYWxsP3Bob25lPQ==", "base64").toString() + clean + "&ip=-1&api_id=" + "1892A21D-6C21-B9A8-246D-7151C22F8636";
-      const r = await fetch(callUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
-      const j = await r.json();
-      res.writeHead(200, { "Content-Type": "application/json" });
-      if (j.code) {
-        return res.end(JSON.stringify({ ok: true, code: String(j.code), call_phone: j.call_phone || "" }));
-      }
-      return res.end(JSON.stringify({ ok: false, error: j.status_text || ("Код SMS.ru: " + j.status_code) }));
-    } catch (e) {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ ok: false, error: "Ошибка звонка: " + String(e.message || e) }));
-    }
+      const callUrl = Buffer.from("aHR0cHM6Ly9zbXMucnUvY29kZS9jYWxsP3Bob25lPQ==", "base64").toString() + clean + "&ip=-1&api_id=" + API_ID;
+      https.get(callUrl, { headers: { "User-Agent": "Mozilla/5.0" } }, r => {
+        let d = "";
+        r.on("data", c => d += c);
+        r.on("end", () => {
+          try {
+            const j = JSON.parse(d);
+            if (j.code) {
+              res.writeHead(200, { "Content-Type": "application/json" });
+              return res.end(JSON.stringify({ ok: true, code: String(j.code), call_phone: j.call_phone || "" }));
+            }
+            res.writeHead(200, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ ok: false, error: j.status_text || ("Ошибка SMS.ru: " + j.status_code) }));
+          } catch (e) {
+            res.writeHead(200, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ ok: false, error: "Некорректный ответ провайдера" }));
+          }
+        });
+      }).on("error", err => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: "Ошибка соединения: " + err.message }));
+      });
+      return;
+    } catch (e) { res.writeHead(400); return res.end(); }
   }
-  if (req.url && req.url.startsWith("/api/auth/reset") && req.method === "POST") {
+  if (url === "/api/auth/reset" && req.method === "POST") {
     try {
       const { phone, password, name, city } = JSON.parse(body || "{}");
       const clean = String(phone || "").replace(/\D/g, "");
@@ -88,7 +121,7 @@ const server = http.createServer(async (req, res) => {
       save();
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ ok: true, user: u }));
-    } catch (e) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ ok: false, error: "Server catch: " + String(e.message || e) })); }
+    } catch (e) { res.writeHead(400); return res.end(); }
   }
 
   if (url === "/api/sms" && req.method === "POST") {
@@ -135,7 +168,7 @@ function autoSeedVillagesSafe() {
   if (!Array.isArray(db.posts)) db.posts = [];
   if (db.posts.length >= 20) return;
   const p1 = Buffer.from("aHR0cHM6Ly9pbWFnZXMudW5zcGxhc2guY29tL3Bob3RvLTE1NDI2MDE5MDY5OTAtYjRkM2ZiNzc4YjA5P3c9NzAw", "base64").toString();
-  const p2 = Buffer.from("aHR0cHM6Ly9pbWFnZXMudW5zcGxhc2guY29tL3Bob3RvLTE1MTY0Njc1MDg0ODMtOWI2MTI1NmM5YmE5P3c9NzAw", "base64").toString();
+  const p2 = Buffer.from("aHR0cHM6Ly9pbWFnZXMudW5zcGxhc2guY29tL3Bob3RvLTE1NDg1NTAwMjMtMmJkM2M1YmVlZDc/dz03MDA=", "base64").toString();
   const p3 = Buffer.from("aHR0cHM6Ly9pbWFnZXMudW5zcGxhc2guY29tL3Bob3RvLTE1MDAzODIwMTc0NjgtOTA0OWZlZDc0N2VmP3c9NzAw", "base64").toString();
   const villages = [
     { d: "Михайловский район", v: "с. Михайловка" }, { d: "Михайловский район", v: "пгт. Новошахтинский" },
