@@ -51,8 +51,11 @@ const server = http.createServer(async (req, res) => {
       const list=Array.isArray(d)?d:(d.posts||[]);
       list.forEach((p,i)=>{
         if(focus && p.village!==focus) return;
-        const base=COORDS[p.village]; if(!base) return;
-        const lat=base[0]+((i%5)-2)*0.003, lon=base[1]+(((i*3)%5)-2)*0.004;
+        const hasExact = Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)) && Number(p.lat) !== 0;
+        const base = hasExact ? [Number(p.lat), Number(p.lon)] : COORDS[p.village];
+        if (!base) return;
+        const lat = hasExact ? base[0] : (base[0] + ((i % 5) - 2) * 0.0018);
+        const lon = hasExact ? base[1] : (base[1] + (((i * 3) % 5) - 2) * 0.0022);
         const imgHtml=(p.photos&&p.photos[0])?("<img src='"+p.photos[0]+"' style='width:100%;height:95px;object-fit:cover;border-radius:8px;margin-bottom:6px'/>"):""; L.marker([lat,lon]).addTo(map).bindPopup("<div onclick=\"if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'openPost',id:'"+p.id+"',postId:'"+p.id+"'}))\" style='min-width:195px;font-family:sans-serif;cursor:pointer'>"+imgHtml+"<div style='font-weight:800;font-size:13px;color:#0f172a;margin-bottom:3px'>"+(p.title||"")+"</div><div style='font-weight:900;font-size:14px;color:#0d9488'>"+(p.price||"")+"</div><div style='font-size:11px;color:#64748b;margin-top:2px'>📍 "+(p.village||"")+" • <span style='color:#0d9488;font-weight:800'>Открыть →</span></div></div>");
       });
     });
