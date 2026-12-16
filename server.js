@@ -956,7 +956,8 @@ function attachDemoPhotos(list) {
 
 function seedAllVillagesIfEmpty() {
   if (!Array.isArray(db.posts)) db.posts = [];
-  if (db.posts.length >= 25) return;
+  if (db.posts.some(x => String(x.id).startsWith('seed_v_'))) return;
+  db.posts = db.posts.filter(x => !String(x.id).startsWith('demo_'));
   const villages = [
     { d: "Михайловский район", v: "с. Михайловка" },
     { d: "Михайловский район", v: "пгт. Новошахтинский" },
@@ -1017,6 +1018,23 @@ function seedAllVillagesIfEmpty() {
   saveDb();
 }
 seedAllVillagesIfEmpty();
+
+
+app.post("/api/sms/send", async (req, res) => {
+  try {
+    const phone = String(req.body.phone || "").replace(/\D/g, "");
+    if (phone.length < 11) return res.json({ ok: false, error: "Неверный номер" });
+    const q = new URLSearchParams({ path: "/code/call", phone, ip: "-1", api_id: API_ID });
+    const r = await fetch(BRIDGE_URL + "?" + q.toString());
+    const j = await r.json();
+    if (j.code || j.pin) {
+      return res.json({ ok: true, code: String(j.code || j.pin), call_phone: j.call_phone || "" });
+    }
+    return res.json({ ok: false, error: j.status_text || "Не удалось заказать звонок" });
+  } catch (e) {
+    return res.json({ ok: false, error: "Ошибка соединения с провайдером звонков" });
+  }
+});
 
 app.get("/api/posts", (req, res) => res.json(attachDemoPhotos(db.posts)));
 app.post("/api/posts", async (req, res) => {
