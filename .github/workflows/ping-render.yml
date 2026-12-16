@@ -7,5 +7,5 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Klimpost Render server
-        run: curl -sSf "https://onrender.com" > /dev/null || true
+      - name: Ping Klimpost
+        run: curl -sSf "https://klimpost.onrender.com/api/posts" > /dev/null || true
