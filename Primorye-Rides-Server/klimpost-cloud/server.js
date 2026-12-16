@@ -57,7 +57,7 @@ const server = http.createServer(async (req, res) => {
       });
     }else{
       fetch("/api/posts").then(r=>r.json()).then(d=>{
-        const list=Array.isArray(d)?d:(d.posts||[]);
+        const list=Array.isArray(d)?d:(d.posts||[]); window._ALL_POSTS=list;
         list.forEach((p,i)=>{
           if(focus&&p.village!==focus)return;
           const hasEx=Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))&&Number(p.lat)!==0;
@@ -66,13 +66,37 @@ const server = http.createServer(async (req, res) => {
           const lat=hasEx?base[0]:(base[0]+((i%5)-2)*0.0018);
           const lon=hasEx?base[1]:(base[1]+(((i*3)%5)-2)*0.0022);
           const img=(p.photos&&p.photos[0])?("<img src='"+p.photos[0]+"' style='width:100%;height:90px;object-fit:cover;border-radius:8px;margin-bottom:6px'/>"):"";
-          const card="<div onclick=\"if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'openPost',id:'"+p.id+"',postId:'"+p.id+"'}))\" style='min-width:190px;font-family:sans-serif;cursor:pointer'>"+img+"<div style='font-weight:800;font-size:13px;color:#0f172a;margin-bottom:3px'>"+(p.title||"")+"</div><div style='font-weight:900;font-size:14px;color:#0d9488'>"+(p.price||"")+"</div><div style='font-size:11px;color:#64748b;margin-top:2px'>📍 "+(p.village||"")+" • <span style='color:#0d9488;font-weight:800'>Открыть →</span></div></div>";
+          const card="<div onclick=\"openPostCard('"+p.id+"')\" style='min-width:190px;font-family:sans-serif;cursor:pointer'>"+img+"<div style='font-weight:800;font-size:13px;color:#0f172a;margin-bottom:3px'>"+(p.title||"")+"</div><div style='font-weight:900;font-size:14px;color:#0d9488'>"+(p.price||"")+"</div><div style='font-size:11px;color:#64748b;margin-top:2px'>📍 "+(p.village||"")+" • <span style='color:#0d9488;font-weight:800'>Открыть →</span></div></div>";
           L.marker([lat,lon]).addTo(map).bindPopup(card);
         });
       });
     }
     function findMe(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{const la=Number(pos.coords.latitude.toFixed(6)),lo=Number(pos.coords.longitude.toFixed(6));map.setView([la,lo],15);if(isPick){if(pickMarker)map.removeLayer(pickMarker);pickMarker=L.marker([la,lo]).addTo(map).bindPopup("Моё местоположение").openPopup();if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:"pickCoords",lat:la,lon:lo}));}else{L.circleMarker([la,lo],{radius:8,color:"#0d9488"}).addTo(map).bindPopup("Вы здесь").openPopup();}});}}
-    </script></body></html>`;
+    </script>
+    <div id="detailSheet" style="display:none;position:fixed;inset:0;z-index:2000;background:#0f172a;color:#f8fafc;overflow-y:auto;padding:16px;font-family:sans-serif">
+      <button onclick="document.getElementById('detailSheet').style.display='none'" style="background:#1e293b;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:800;font-size:14px;margin-bottom:12px">← Назад к карте</button>
+      <div id="detailBody"></div>
+    </div>
+    <script>
+    window._ALL_POSTS = [];
+    function openPostCard(pid) {
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: "openPost", id: pid, postId: pid }));
+      }
+      const p = window._ALL_POSTS.find(x => String(x.id) === String(pid));
+      if (!p) return;
+      const img = (p.photos && p.photos[0]) ? "<img src='" + p.photos[0] + "' style='width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-bottom:12px'/>" : "";
+      document.getElementById("detailBody").innerHTML = img +
+        "<div style='font-size:22px;font-weight:900;color:#10b981;margin-bottom:6px'>" + (p.price || "") + "</div>" +
+        "<div style='font-size:18px;font-weight:800;margin-bottom:8px'>" + (p.title || "") + "</div>" +
+        "<div style='font-size:13px;color:#94a3b8;margin-bottom:12px'>📍 " + (p.district || "") + " • " + (p.village || "") + "</div>" +
+        "<div style='font-size:14px;line-height:1.45;color:#e2e8f0;background:#1e293b;padding:12px;border-radius:12px;margin-bottom:16px'>" + (p.desc || "") + "</div>" +
+        "<button onclick=\"if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'goAuth'}));alert('Войдите или зарегистрируйтесь во вкладке Кабинет, чтобы увидеть номер продавца');\" style='width:100%;background:#16a34a;color:#fff;border:none;border-radius:12px;padding:14px;font-weight:900;font-size:15px'>📞 Показать телефон</button>";
+      document.getElementById("detailSheet").style.display = "block";
+    }
+    </script>
+  
+</body></html>`;
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     return res.end(html);
   }
