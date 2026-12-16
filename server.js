@@ -46,7 +46,7 @@ const server = http.createServer(async (req, res) => {
     const params=new URLSearchParams(location.search);
     const focus=(params.get("focus")||"").split(",")[0].trim();
     const map=L.map("map",{zoomControl:false}).setView(COORDS[focus]||[44.0,132.2], focus&&COORDS[focus]?13:8);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18}).addTo(map);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd"}).addTo(map);
     fetch("/api/posts").then(r=>r.json()).then(d=>{
       const list=Array.isArray(d)?d:(d.posts||[]);
       list.forEach((p,i)=>{
