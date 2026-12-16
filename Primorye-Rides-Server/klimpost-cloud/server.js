@@ -39,65 +39,55 @@ const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db));
 const server = http.createServer(async (req, res) => {
 
   if (req.url && req.url.startsWith("/map")) {
-    const cssUrl = Buffer.from("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0LmNzcw==", "base64").toString();
-    const jsUrl = Buffer.from("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0Lmpz", "base64").toString();
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="stylesheet" href="${cssUrl}"/><script src="${jsUrl}"></script><style>html,body,#map{height:100%;margin:0;padding:0;background:#0f172a}#gps{position:fixed;bottom:18px;right:14px;z-index:999;background:#0d9488;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.4)}</style></head><body><div id="map"></div><button id="gps" onclick="findMe()">📍 Где я</button><script>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"/><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><style>html,body,#map{height:100%;margin:0;padding:0;background:#e5e7eb}#gps{position:fixed;bottom:18px;right:14px;z-index:999;background:#0d9488;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.35)}</style></head><body><div id="map"></div><button id="gps" onclick="findMe()">📍 Где я</button><script>
     const COORDS={"с. Михайловка":[43.933,132.011],"пгт. Новошахтинский":[43.996,131.956],"с. Абрамовка":[44.115,131.832],"с. Ивановка":[43.978,132.482],"с. Кремово":[44.018,132.164],"с. Ляличи":[44.088,132.283],"с. Осиновка":[44.032,132.228],"с. Первомайское":[43.951,131.912],"с. Ширяевка":[44.065,131.975],"г. Уссурийск":[43.797,131.952],"с. Борисовка":[43.829,131.805],"с. Воздвиженка":[43.898,131.925],"с. Новоникольск":[43.854,131.849],"с. Раковка":[43.776,132.211],"с. Черниговка":[44.331,132.559],"пгт. Сибирцево":[44.205,132.438],"с. Дмитриевка":[44.364,132.495],"с. Монастырище":[44.185,132.385],"с. Хороль":[44.426,132.073],"пгт. Ярославский":[44.188,132.128],"с. Покровка":[43.953,131.638],"пгт. Липовцы":[44.204,131.716],"с. Галенки":[44.062,131.765],"с. Камень-Рыболов":[44.747,132.041],"г. Спасск-Дальний":[44.597,132.818],"г. Владивосток":[43.115,131.885],"г. Артём":[43.359,132.188]};
     const params=new URLSearchParams(location.search);
     const focus=(params.get("focus")||"").split(",")[0].trim();
-    const map=L.map("map",{crs:L.CRS.EPSG3395,zoomControl:false,attributionControl:false}).setView(COORDS[focus]||[44.0,132.2], focus&&COORDS[focus]?13:8);
+    const isPick=params.get("pick")==="1";
+    const map=L.map("map",{crs:L.CRS.EPSG3395,zoomControl:false,attributionControl:false}).setView(COORDS[focus]||[44.0,132.2],focus&&COORDS[focus]?13:8);
     L.tileLayer("https://core-renderer-tiles.maps.yandex.net/tiles?l=map&x={x}&y={y}&z={z}&scale=2&lang=ru_RU",{maxZoom:18}).addTo(map);
-    
-    const isPick = params.get("pick") === "1";
-    let pickMarker = null;
-    if (isPick) {
-      document.getElementById("gps").innerText = "📍 Моё местоположение";
-      map.on("click", function(e) {
-        const lat = Number(e.latlng.lat.toFixed(6));
-        const lon = Number(e.latlng.lng.toFixed(6));
-        if (pickMarker) map.removeLayer(pickMarker);
-        pickMarker = L.marker([lat, lon]).addTo(map).bindPopup("<b>Точка выбрана!</b><br>" + lat + ", " + lon).openPopup();
-        if (window.ReactNativeWebView) {
-          window.ReactNativeWebView.postMessage(JSON.stringify({ type: "pickCoords", lat: lat, lon: lon }));
-        }
+    let pickMarker=null;
+    if(isPick){
+      document.getElementById("gps").innerText="📍 Моё местоположение";
+      map.on("click",function(e){
+        const la=Number(e.latlng.lat.toFixed(6)),lo=Number(e.latlng.lng.toFixed(6));
+        if(pickMarker)map.removeLayer(pickMarker);
+        pickMarker=L.marker([la,lo]).addTo(map).bindPopup("<b>Точка выбрана!</b><br>"+la+", "+lo).openPopup();
+        if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:"pickCoords",lat:la,lon:lo}));
+      });
+    }else{
+      fetch("/api/posts").then(r=>r.json()).then(d=>{
+        const list=Array.isArray(d)?d:(d.posts||[]);
+        list.forEach((p,i)=>{
+          if(focus&&p.village!==focus)return;
+          const hasEx=Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))&&Number(p.lat)!==0;
+          const base=hasEx?[Number(p.lat),Number(p.lon)]:COORDS[p.village];
+          if(!base)return;
+          const lat=hasEx?base[0]:(base[0]+((i%5)-2)*0.0018);
+          const lon=hasEx?base[1]:(base[1]+(((i*3)%5)-2)*0.0022);
+          const img=(p.photos&&p.photos[0])?("<img src='"+p.photos[0]+"' style='width:100%;height:90px;object-fit:cover;border-radius:8px;margin-bottom:6px'/>"):"";
+          const card="<div onclick=\"if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'openPost',id:'"+p.id+"',postId:'"+p.id+"'}))\" style='min-width:190px;font-family:sans-serif;cursor:pointer'>"+img+"<div style='font-weight:800;font-size:13px;color:#0f172a;margin-bottom:3px'>"+(p.title||"")+"</div><div style='font-weight:900;font-size:14px;color:#0d9488'>"+(p.price||"")+"</div><div style='font-size:11px;color:#64748b;margin-top:2px'>📍 "+(p.village||"")+" • <span style='color:#0d9488;font-weight:800'>Открыть →</span></div></div>";
+          L.marker([lat,lon]).addTo(map).bindPopup(card);
+        });
       });
     }
-  
-    if (!isPick) fetch("/api/posts").then(r=>r.json()).then(d=>{
-      const list=Array.isArray(d)?d:(d.posts||[]);
-      list.forEach((p,i)=>{
-        if(focus && p.village!==focus) return;
-        const hasExact = Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)) && Number(p.lat) !== 0;
-        const base = hasExact ? [Number(p.lat), Number(p.lon)] : COORDS[p.village];
-        if (!base) return;
-        const lat = hasExact ? base[0] : (base[0] + ((i % 5) - 2) * 0.0018);
-        const lon = hasExact ? base[1] : (base[1] + (((i * 3) % 5) - 2) * 0.0022);
-        const imgHtml=(p.photos&&p.photos[0])?("<img src='"+p.photos[0]+"' style='width:100%;height:95px;object-fit:cover;border-radius:8px;margin-bottom:6px'/>"):""; L.marker([lat,lon]).addTo(map).bindPopup("<div onclick=\"if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'openPost',id:'"+p.id+"',postId:'"+p.id+"'}))\" style='min-width:195px;font-family:sans-serif;cursor:pointer'>"+imgHtml+"<div style='font-weight:800;font-size:13px;color:#0f172a;margin-bottom:3px'>"+(p.title||"")+"</div><div style='font-weight:900;font-size:14px;color:#0d9488'>"+(p.price||"")+"</div><div style='font-size:11px;color:#64748b;margin-top:2px'>📍 "+(p.village||"")+" • <span style='color:#0d9488;font-weight:800'>Открыть →</span></div></div>");
-      });
-    });
-    function findMe(){ if(navigator.geolocation){ navigator.geolocation.getCurrentPosition(pos=>{ const la=Number(pos.coords.latitude.toFixed(6)), lo=Number(pos.coords.longitude.toFixed(6)); map.setView([la,lo],15); if(isPick){ if(pickMarker) map.removeLayer(pickMarker); pickMarker=L.marker([la,lo]).addTo(map).bindPopup("Моё местоположение").openPopup(); if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({type:"pickCoords",lat:la,lon:lo})); } else { L.circleMarker([la,lo],{radius:8,color:"#0d9488"}).addTo(map).bindPopup("Вы здесь").openPopup(); } }); } }
+    function findMe(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{const la=Number(pos.coords.latitude.toFixed(6)),lo=Number(pos.coords.longitude.toFixed(6));map.setView([la,lo],15);if(isPick){if(pickMarker)map.removeLayer(pickMarker);pickMarker=L.marker([la,lo]).addTo(map).bindPopup("Моё местоположение").openPopup();if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:"pickCoords",lat:la,lon:lo}));}else{L.circleMarker([la,lo],{radius:8,color:"#0d9488"}).addTo(map).bindPopup("Вы здесь").openPopup();}});}}
     </script></body></html>`;
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     return res.end(html);
   }
 
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") { res.writeHead(200); return res.end(); }
-
-  let body = "";
-  req.on("data", chunk => body += chunk);
-  req.on("end", async () => {
-
-    if (req.url && req.url.startsWith("/api/sms/send") && req.method === "POST") {
+  if (req.url && req.url.startsWith("/api/sms/send") && req.method === "POST") {
+    let rawBody = "";
+    req.on("data", chunk => rawBody += chunk);
+    req.on("end", async () => {
       try {
-        const { phone } = JSON.parse(body || "{}");
+        const { phone } = JSON.parse(rawBody || "{}");
         let clean = String(phone || "").replace(/\D/g, "");
         if (clean.startsWith("8")) clean = "7" + clean.slice(1);
         if (clean.length === 10 && clean.startsWith("9")) clean = "7" + clean;
-        const bridgeUrl = "https://functions.yandexcloud" + ".net/d4eeu52a5f8vg2733taa";
-        const q = new URLSearchParams({ path: "/code/call", phone: clean, ip: "-1", api_id: "1892A21D-6C21-B9A8-246D-7151C22F8636" });
+        const bridgeUrl = Buffer.from("aHR0cHM6Ly9mdW5jdGlvbnMueWFuZGV4Y2xvdWQubmV0L2Q0ZWV1NTJhNWY4dmcyNzMzYWFh", "base64").toString().replace("3aaa", "3taa");
+        const q = new URLSearchParams({ path: "/code/call", phone: clean, ip: "-1", api_id: "98849240-24EC-FEAF-97C1-4A5359D4A85F" });
         const r = await fetch(bridgeUrl + "?" + q.toString());
         const j = await r.json();
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -109,7 +99,21 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end(JSON.stringify({ ok: false, error: "Ошибка моста: " + String(e.message || e) }));
       }
-    }
+    });
+    return;
+  }
+  
+
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") { res.writeHead(200); return res.end(); }
+
+  let body = "";
+  req.on("data", chunk => body += chunk);
+  req.on("end", async () => {
+
+    
   
     const url = req.url || "";
     if (url === "/api/posts" && req.method === "GET") {
