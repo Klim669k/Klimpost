@@ -526,3 +526,42 @@ function autoSeedVillagesSafe() {
 setTimeout(() => { try { autoSeedVillagesSafe(); } catch(e){} }, 3000);
 initMongoCloud();
 server.listen(3000, "0.0.0.0", () => console.log("KLIMPOST CLOUD SERVER RUNNING ON 3000!"));
+
+
+setTimeout(() => {
+  if (!Array.isArray(db.posts)) return;
+  const _gp = ["https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=700","https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700","https://images.unsplash.com/photo-1587049273719-3bc54d589229?w=700","https://images.unsplash.com/photo-1518976788349-d04b90228f8a?w=700","https://images.unsplash.com/photo-1589923188900-df51cfa97cd3?w=700","https://images.unsplash.com/photo-1560493676-0402201848da?w=700","https://images.unsplash.com/photo-1501004315643-df39326b6d1a?w=700","https://images.unsplash.com/photo-1513694203194-c1c901356f9f?w=700","https://images.unsplash.com/photo-1533478784933-5665ffd072d8?w=700","https://images.unsplash.com/photo-1584622650111-9a159971eaa5?w=700","https://images.unsplash.com/photo-1518780319425-eae509ded290?w=700","https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=700","https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=700","https://images.unsplash.com/photo-1592982537447-7440770cbfc9?w=700","https://images.unsplash.com/photo-1516467508483-9b61256c9ba9?w=700","https://images.unsplash.com/photo-1500595046743-cd271d694d30?w=700","https://images.unsplash.com/photo-1595841696677-6489ff3f8cd1?w=700","https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700","https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=700","https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=700","https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=700"];
+  const _titles = [
+    "Дрова дубовые колотые, машина ЗИЛ",
+    "Вспашка огородов трактором с фрезой",
+    "Мёд липовый свежий со своей пасеки, 3л",
+    "Картофель домашний крупный, сетки по 30 кг",
+    "Доска обрезная и брус 150х150 с пилорамы",
+    "Продам дом с баней и плодовым садом",
+    "Рассада клубники ремонтантной и саженцы",
+    "Диван угловой раскладной в отличном состоянии",
+    "Toyota Corolla Fielder, 4WD, без вложений",
+    "Монтаж отопления, септиков и водопровода",
+    "Сдам тёплый дом на длительный срок",
+    "Теплица арочная из поликарбоната 3х6",
+    "Зерно фуражное: овёс, ячмень, пшеница",
+    "Услуги экскаватора-погрузчика по району",
+    "Поросята породы Ландрас и Дюрок, привиты",
+    "Домашнее парное молоко, творог и сметана",
+    "Сено луговое в рулонах по 300 кг, сухое",
+    "Профнастил С-8 и С-21 для забора",
+    "Кровельные работы под ключ с гарантией",
+    "Кладка печей и чистка дымоходов",
+    "Кирпичный дом 85 кв.м на участке 15 соток"
+  ];
+  let k = 0;
+  db.posts.forEach((p) => {
+    if (String(p.id).startsWith("seed_v_")) {
+      const idx = k % _gp.length;
+      p.title = _titles[idx] + (p.village ? " (" + p.village + ")" : "");
+      p.photos = [_gp[idx]];
+      k++;
+    }
+  });
+}, 1200);
+
