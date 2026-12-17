@@ -1,0 +1,28 @@
+name: Build Klimpost APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install JS deps and build release APK
+        working-directory: Primorye-Rides-Server/klimpost-apk
+        run: |
+          npm install --legacy-peer-deps
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+      - name: Upload klimpost-v2.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: klimpost-v2
+          path: Primorye-Rides-Server/klimpost-apk/android/app/build/outputs/apk/release/app-release.apk
