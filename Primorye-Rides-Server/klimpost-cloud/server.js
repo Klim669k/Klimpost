@@ -136,6 +136,7 @@ let _pgPool = null;
 let _pgReady = false;
 let _pgSaving = false;
 let _pgDirty = false;
+let _pgLastErr = "";
 
 function _getPgPool() {
   if (_pgPool) return _pgPool;
@@ -166,7 +167,7 @@ async function _flushToSupabase() {
       [JSON.stringify(db)]
     );
   } catch (e) {
-    console.error("[PG SAVE ERR]", e && e.message ? e.message : e);
+    _pgLastErr = String(e && e.message ? e.message : e); console.error("[PG SAVE ERR]", _pgLastErr);
   } finally {
     _pgSaving = false;
     if (_pgDirty) {
@@ -203,7 +204,7 @@ async function _flushToSupabase() {
     _pgReady = true;
     await _flushToSupabase();
   } catch (e) {
-    console.error("[PG INIT ERR]", e && e.message ? e.message : e);
+    _pgLastErr = String(e && e.message ? e.message : e); console.error("[PG INIT ERR]", _pgLastErr);
   }
 })();
 
@@ -214,7 +215,7 @@ const server = http.createServer(async (req, res) => {
     const all = Array.isArray(db.posts) ? db.posts : [];
     const userCount = all.filter((p) => typeof _isUserPost === "function" ? _isUserPost(p) : !String(p.id || "").startsWith("seed")).length;
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()), posts: all.length, userPosts: userCount }));
+    return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()), posts: all.length, userPosts: userCount, pgReady: _pgReady, pgErr: _pgLastErr }));
   }
 
 
