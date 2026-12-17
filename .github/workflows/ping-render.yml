@@ -6,6 +6,11 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - name: Ping Klimpost
-        run: curl -sSf "https://klimpost.onrender.com/api/posts" > /dev/null || true
+      - name: Ping Klimpost every 4 minutes
+        run: |
+          for i in 1 2 3; do
+            curl -sS --max-time 25 "https://onrender.com" > /dev/null || true
+            [ "$i" -lt 3 ] && sleep 240
+          done
