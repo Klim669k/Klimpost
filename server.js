@@ -103,7 +103,11 @@ const server = http.createServer(async (req, res) => {
     let _k = 0;
     (db.posts || []).forEach((p) => {
       if (String(p.id || "").startsWith("seed")) {
-        p.photos = [_pics[_k % _pics.length]];
+        if (_k % 2 === 0 && (_k / 2) < _pics.length) {
+          p.photos = [_pics[_k / 2]];
+        } else {
+          p.photos = [];
+        }
         _k++;
       }
     });
