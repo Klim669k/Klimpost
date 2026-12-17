@@ -72,7 +72,7 @@ function _applyBalanceOnce(phone, delta, txKey) {
     });
   }
   if (db.ledger[txKey]) return { applied: false, user: u };
-  const next = Number(u.balance || 0) + Number(delta || 0);
+  const curBal = Number(u.balance); const safeBal = Number.isFinite(curBal) ? curBal : 0; const next = safeBal + Number(delta || 0);
   if (next < 0) return { applied: false, insufficient: true, user: u };
   u.balance = Math.round(next * 100) / 100;
   db.ledger[txKey] = { phone: clean, delta: Number(delta || 0), balanceAfter: u.balance, at: Date.now() };
@@ -240,7 +240,7 @@ if (req.url && req.url.startsWith("/api/messages") && req.method === "POST") {
   }); return;
 }
 if (req.url && req.url.startsWith("/api/posts/manage") && req.method === "POST") {
-  let rb = ""; req.on("data", c => rb += c); req.on("end", () => {
+  let rb = ""; req.on("data", c => rb += c); req.on("end", async () => {
     try {
       const d = JSON.parse(rb || "{}");
       const post = (db.posts || []).find(x => String(x.id) === String(d.postId));
@@ -267,7 +267,9 @@ if (req.url && req.url.startsWith("/api/posts/manage") && req.method === "POST")
         if (d.action === "color" || d.action === "highlight") { post.colored = true; post.color = true; }
         if (d.action === "vip") { post.vip = true; post.vipUntil = now + 7 * 24 * 60 * 60 * 1000; }
         if (typeof save === "function") save();
-        res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ ok: true, post }));
+        if (typeof _flushToSupabase === "function") { try { await _flushToSupabase(); } catch (e) {} }
+        const _uAfter = typeof _findUser === "function" ? _findUser(d.phone || post.phone || "") : null;
+        res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ ok: true, post, balance: _uAfter ? Number(_uAfter.balance || 0) : undefined }));
       }
     } catch (e) {}
     res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ ok: false }));
