@@ -17,6 +17,33 @@ function _findUser(clean) {
   }
   return null;
 }
+
+function _applyBalanceOnce(phone, delta, txKey) {
+  const clean = _normPhone(phone);
+  if (!clean || !txKey) return null;
+  if (!db.ledger || typeof db.ledger !== "object") db.ledger = {};
+  let u = _findUser(clean);
+  if (!u) {
+    u = _putUser({
+      id: "u_" + Date.now(),
+      phone: clean,
+      name: "Житель Приморья",
+      city: "с. Михайловка",
+      password: "",
+      balance: 0,
+      createdAt: Date.now()
+    });
+  }
+  if (db.ledger[txKey]) return { applied: false, user: u };
+  const next = Number(u.balance || 0) + Number(delta || 0);
+  if (next < 0) return { applied: false, insufficient: true, user: u };
+  u.balance = Math.round(next * 100) / 100;
+  db.ledger[txKey] = { phone: clean, delta: Number(delta || 0), balanceAfter: u.balance, at: Date.now() };
+  _putUser(u);
+  if (typeof save === "function") save();
+  return { applied: true, user: u };
+}
+
 function _putUser(u) {
   const clean = _normPhone(u.phone);
   u.phone = clean;
@@ -203,8 +230,7 @@ const server = http.createServer(async (req, res) => {
               rec.credited = true;
               const u = _findUser(_normPhone(phone));
               if (u) {
-                u.balance = Number(u.balance || 0) + addAmt;
-                if (typeof save === "function") save();
+                _applyBalanceOnce(phone, addAmt, 'topup:' + pid);
               }
             }
             const uNow = _findUser(_normPhone(phone));
