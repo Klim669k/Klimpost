@@ -1,3 +1,14 @@
+
+function _isUserPost(p) {
+  return Boolean(p && p.id && !String(p.id).startsWith("seed"));
+}
+function _normalizeUserPhotos(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .map((x) => (typeof x === "string" ? x.trim() : ""))
+    .filter((x) => x.length > 0);
+}
+
 let _VERIFIED_PICS = ["https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=700&q=80"];
 
 function _normPhone(p) {
@@ -126,7 +137,7 @@ if (req.url && req.url.startsWith("/api/posts/manage") && req.method === "POST")
       const post = (db.posts || []).find(x => String(x.id) === String(d.postId));
       if (post) {
         const now = Date.now(); const ttl = 14 * 24 * 60 * 60 * 1000;
-        if (d.action === "edit") { if (d.title) post.title = String(d.title); if (d.price) post.price = String(d.price); if (d.desc !== undefined) post.desc = String(d.desc); }
+        if (d.action === "edit") { if (d.title) post.title = String(d.title); if (d.price) post.price = String(d.price); if (d.desc !== undefined) post.desc = String(d.desc); if (Array.isArray(d.photos) && d.photos.length > 0) post.photos = _normalizeUserPhotos(d.photos); }
         if (d.action === "bump") { post.createdAt = now; post.expiresAt = now + ttl; post.status = "active"; }
         if (d.action === "archive") { post.status = "archived"; }
         if (d.action === "restore") { post.status = "active"; post.createdAt = now; post.expiresAt = now + ttl; }
