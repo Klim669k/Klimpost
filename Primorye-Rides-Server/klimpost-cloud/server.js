@@ -143,7 +143,7 @@ function _getPgPool() {
   const conn = process.env.DATABASE_URL || "";
   if (!conn) { _pgLastErr = "NO_DATABASE_URL env=" + Object.keys(process.env).filter(k=>/DB|DATA|PG|SUPA|URL/i.test(k)).join(","); return null; }
   try {
-    const { Pool } = require("pg");
+    let pgMod; try { pgMod = require("pg"); } catch (e1) { require("child_process").execSync("npm install pg --no-audit --no-fund", { stdio: "inherit" }); pgMod = require("pg"); } const { Pool } = pgMod;
     _pgPool = new Pool({
       connectionString: conn,
       ssl: { rejectUnauthorized: false },
