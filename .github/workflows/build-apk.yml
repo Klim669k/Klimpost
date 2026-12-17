@@ -13,12 +13,15 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
-      - uses: android-actions/setup-android@v3
       - name: Install JS deps and build release APK
         working-directory: Primorye-Rides-Server/klimpost-apk
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           npm install --legacy-peer-deps
           cd android
+          echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
       - name: Upload klimpost-v2.apk
