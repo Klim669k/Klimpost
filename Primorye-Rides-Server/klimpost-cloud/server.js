@@ -246,10 +246,25 @@ if (req.url && req.url.startsWith("/api/posts/manage") && req.method === "POST")
       const post = (db.posts || []).find(x => String(x.id) === String(d.postId));
       if (post) {
         const now = Date.now(); const ttl = 14 * 24 * 60 * 60 * 1000;
+
+        const promoPrices = { bump: 100, color: 100, highlight: 100, vip: 150 };
+        const promoCost = promoPrices[d.action] || 0;
+        if (promoCost > 0) {
+          const ownerPhone = typeof _normPhone === "function" ? _normPhone(d.phone || post.phone || "") : String(d.phone || post.phone || "").replace(/\D/g, "");
+          const txPromo = typeof _applyBalanceOnce === "function"
+            ? _applyBalanceOnce(ownerPhone, -promoCost, "promo:" + d.action + ":" + post.id + ":" + Math.floor(now / 15000))
+            : null;
+          if (!txPromo || txPromo.insufficient) {
+            res.writeHead(200, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ ok: false, error: "Недостаточно средств на балансе (нужно " + promoCost + " ₽)." }));
+          }
+        }
+
         if (d.action === "edit") { if (d.title) post.title = String(d.title); if (d.price) post.price = String(d.price); if (d.desc !== undefined) post.desc = String(d.desc); if (Array.isArray(d.photos) && d.photos.length > 0) post.photos = _normalizeUserPhotos(d.photos); }
         if (d.action === "bump") { post.createdAt = now; post.expiresAt = now + ttl; post.status = "active"; }
         if (d.action === "archive") { post.status = "archived"; }
         if (d.action === "restore") { post.status = "active"; post.createdAt = now; post.expiresAt = now + ttl; }
+        if (d.action === "color" || d.action === "highlight") { post.colored = true; post.color = true; }
         if (d.action === "vip") { post.vip = true; post.vipUntil = now + 7 * 24 * 60 * 60 * 1000; }
         if (typeof save === "function") save();
         res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ ok: true, post }));
