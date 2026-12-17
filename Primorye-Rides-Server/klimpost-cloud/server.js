@@ -1,4 +1,29 @@
 
+process.on("uncaughtException", (err) => {
+  console.error("[KLIMPOST SAFE CATCH]", err && err.message ? err.message : err);
+});
+process.on("unhandledRejection", (reason) => {
+  console.error("[KLIMPOST SAFE REJECT]", reason && reason.message ? reason.message : reason);
+});
+
+setInterval(() => {
+  try {
+    if (!Array.isArray(db.posts)) return;
+    const now = Date.now();
+    let changed = false;
+    for (const p of db.posts) {
+      if (typeof _isUserPost === "function" && _isUserPost(p)) {
+        if ((!p.status || p.status === "active") && Number(p.expiresAt) > 0 && now > Number(p.expiresAt)) {
+          p.status = "archived";
+          changed = true;
+        }
+      }
+    }
+    if (changed && typeof save === "function") save();
+  } catch (e) {}
+}, 60 * 60 * 1000);
+
+
 function _isUserPost(p) {
   return Boolean(p && p.id && !String(p.id).startsWith("seed"));
 }
@@ -108,6 +133,14 @@ let db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, "utf8")) :
 const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db));
 
 const server = http.createServer(async (req, res) => {
+
+  if (req.url && req.url.startsWith("/api/health")) {
+    const all = Array.isArray(db.posts) ? db.posts : [];
+    const userCount = all.filter((p) => typeof _isUserPost === "function" ? _isUserPost(p) : !String(p.id || "").startsWith("seed")).length;
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()), posts: all.length, userPosts: userCount }));
+  }
+
 
   if (req.url && req.url.startsWith("/api/posts") && req.method === "GET") {
     const _pics = _VERIFIED_PICS.length ? _VERIFIED_PICS : ["https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1587049273719-3bc54d589229?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1518976788349-d04b90228f8a?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1589923188900-df51cfa97cd3?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1560493676-0402201848da?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1501004315643-df39326b6d1a?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1513694203194-c1c901356f9f?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1533478784933-5665ffd072d8?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1584622650111-9a159971eaa5?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1518780319425-eae509ded290?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1516467508483-9b61256c9ba9?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1595841696677-6489ff3f8cd1?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=700&q=80"];
