@@ -556,12 +556,13 @@ setTimeout(() => {
   ];
   let k = 0;
   db.posts.forEach((p) => {
-    if (String(p.id).startsWith("seed_v_")) {
+    if (String(p.id).startsWith("seed_")) {
       const idx = k % _gp.length;
       p.title = _titles[idx] + (p.village ? " (" + p.village + ")" : "");
       p.photos = [_gp[idx]];
       k++;
     }
   });
+  if (typeof save === "function") save();
 }, 1200);
 
