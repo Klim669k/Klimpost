@@ -130,7 +130,83 @@ const https = require("https");
 
 const DB_FILE = "./db.json";
 let db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, "utf8")) : { posts: [], users: {} };
-const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db));
+const save = () => { try { fs.writeFileSync(DB_FILE, JSON.stringify(db)); } catch (e) {} if (typeof _flushToSupabase === 'function') _flushToSupabase(); };
+
+let _pgPool = null;
+let _pgReady = false;
+let _pgSaving = false;
+let _pgDirty = false;
+
+function _getPgPool() {
+  if (_pgPool) return _pgPool;
+  const conn = process.env.DATABASE_URL || "";
+  if (!conn) return null;
+  try {
+    const { Pool } = require("pg");
+    _pgPool = new Pool({
+      connectionString: conn,
+      ssl: { rejectUnauthorized: false },
+      max: 3
+    });
+    return _pgPool;
+  } catch (e) {
+    console.error("[PG LOAD ERR]", e && e.message ? e.message : e);
+    return null;
+  }
+}
+
+async function _flushToSupabase() {
+  const pool = _getPgPool();
+  if (!pool || !_pgReady) return;
+  if (_pgSaving) { _pgDirty = true; return; }
+  _pgSaving = true;
+  try {
+    await pool.query(
+      "INSERT INTO klimpost_state (id, data, updated_at) VALUES ('main', $1::jsonb, NOW()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()",
+      [JSON.stringify(db)]
+    );
+  } catch (e) {
+    console.error("[PG SAVE ERR]", e && e.message ? e.message : e);
+  } finally {
+    _pgSaving = false;
+    if (_pgDirty) {
+      _pgDirty = false;
+      _flushToSupabase();
+    }
+  }
+}
+
+(async () => {
+  const pool = _getPgPool();
+  if (!pool) return;
+  try {
+    await pool.query(
+      "CREATE TABLE IF NOT EXISTS klimpost_state (id TEXT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW())"
+    );
+    const res = await pool.query("SELECT data FROM klimpost_state WHERE id = 'main'");
+    if (res.rows && res.rows[0] && res.rows[0].data && typeof res.rows[0].data === "object") {
+      const saved = res.rows[0].data;
+      if (saved.users && typeof saved.users === "object") db.users = saved.users;
+      if (saved.ledger && typeof saved.ledger === "object") db.ledger = saved.ledger;
+      if (Array.isArray(saved.subscriptions)) db.subscriptions = saved.subscriptions;
+      if (Array.isArray(saved.messages)) db.messages = saved.messages;
+      if (Array.isArray(saved.reports)) db.reports = saved.reports;
+      if (saved.geoCache && typeof saved.geoCache === "object") db.geoCache = saved.geoCache;
+      if (Array.isArray(saved.posts) && saved.posts.length > 0) {
+        const userPosts = saved.posts.filter((p) => p && p.id && !String(p.id).startsWith("seed"));
+        const seedPosts = (Array.isArray(db.posts) ? db.posts : []).filter((p) => p && String(p.id || "").startsWith("seed"));
+        const savedSeeds = saved.posts.filter((p) => p && String(p.id || "").startsWith("seed"));
+        db.posts = [...userPosts, ...(savedSeeds.length > 0 ? savedSeeds : seedPosts)];
+      }
+      console.log("[PG RESTORED OK] userPosts:", (db.posts || []).filter((p) => p && !String(p.id || "").startsWith("seed")).length);
+    }
+    _pgReady = true;
+    await _flushToSupabase();
+  } catch (e) {
+    console.error("[PG INIT ERR]", e && e.message ? e.message : e);
+  }
+})();
+
 
 const server = http.createServer(async (req, res) => {
 
