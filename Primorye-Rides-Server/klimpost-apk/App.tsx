@@ -182,6 +182,18 @@ export default function App() {
   const mapWebRef = React.useRef<any>(null);
 
   const manageOwnPost = async (postId: string, action: string, extra?: any) => {
+    const paidMap: Record<string, number> = { bump: 100, color: 100, highlight: 100, vip: 150 };
+    if (paidMap[action] && !(extra && extra._confirmed)) {
+      Alert.alert(
+        "Подтверждение оплаты",
+        "Точно подключить услугу и списать " + paidMap[action] + " ₽ с личного счёта?",
+        [
+          { text: "Отмена", style: "cancel" },
+          { text: "Подключить", onPress: () => manageOwnPost(postId, action, { ...(extra || {}), _confirmed: true }) }
+        ]
+      );
+      return;
+    }
     try {
       const r = await fetch(SERVER_URL + "/api/posts/manage", {
         method: "POST",
