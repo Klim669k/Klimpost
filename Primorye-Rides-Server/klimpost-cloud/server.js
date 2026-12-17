@@ -141,17 +141,24 @@ let _pgLastErr = "";
 function _getPgPool() {
   if (_pgPool) return _pgPool;
   const conn = process.env.DATABASE_URL || "";
-  if (!conn) { _pgLastErr = "NO_DATABASE_URL env=" + Object.keys(process.env).filter(k=>/DB|DATA|PG|SUPA|URL/i.test(k)).join(","); return null; }
+  if (!conn) { _pgLastErr = "NO_DATABASE_URL"; return null; }
   try {
-    let pgMod; try { pgMod = require("pg"); } catch (e1) { require("child_process").execSync("npm install pg --no-audit --no-fund", { stdio: "inherit" }); pgMod = require("pg"); } const { Pool } = pgMod;
-    _pgPool = new Pool({
-      connectionString: conn,
-      ssl: { rejectUnauthorized: false },
-      max: 3
-    });
+    let pgMod;
+    try {
+      pgMod = require("pg");
+    } catch (e1) {
+      try {
+        pgMod = require("/tmp/pgmod/node_modules/pg");
+      } catch (e2) {
+        const cp = require("child_process");
+        cp.execSync("mkdir -p /tmp/pgmod && npm --prefix /tmp/pgmod install pg --no-audit --no-fund", { stdio: "pipe" });
+        pgMod = require("/tmp/pgmod/node_modules/pg");
+      }
+    }
+    _pgPool = new pgMod.Pool({ connectionString: conn, ssl: { rejectUnauthorized: false }, max: 3 });
     return _pgPool;
   } catch (e) {
-    _pgLastErr = "PG_REQ: " + String(e && e.message ? e.message : e); console.error("[PG LOAD ERR]", _pgLastErr);
+    _pgLastErr = "PG_LOAD: " + String(e && e.message ? e.message : e);
     return null;
   }
 }
