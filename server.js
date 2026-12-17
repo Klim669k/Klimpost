@@ -141,7 +141,7 @@ let _pgLastErr = "";
 function _getPgPool() {
   if (_pgPool) return _pgPool;
   const conn = process.env.DATABASE_URL || "";
-  if (!conn) return null;
+  if (!conn) { _pgLastErr = "NO_DATABASE_URL env=" + Object.keys(process.env).filter(k=>/DB|DATA|PG|SUPA|URL/i.test(k)).join(","); return null; }
   try {
     const { Pool } = require("pg");
     _pgPool = new Pool({
@@ -151,7 +151,7 @@ function _getPgPool() {
     });
     return _pgPool;
   } catch (e) {
-    console.error("[PG LOAD ERR]", e && e.message ? e.message : e);
+    _pgLastErr = "PG_REQ: " + String(e && e.message ? e.message : e); console.error("[PG LOAD ERR]", _pgLastErr);
     return null;
   }
 }
