@@ -538,7 +538,15 @@ if (req.url && req.url.startsWith("/api/posts/manage") && req.method === "POST")
     if (url === "/api/posts" && req.method === "POST") {
       try {
         const post = JSON.parse(body);
-        db.posts = [post].concat(db.posts.filter(p => p.id !== post.id));
+        const _exists = (db.posts || []).some(p => String(p.id) === String(post.id));
+      if (!_exists && !String(post.id || "").startsWith("seed") && post.cat !== "free") {
+        const _tx = _applyBalanceOnce(post.phone, -30, "post:" + post.id);
+        if (!_tx || _tx.insufficient) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ ok: false, error: "Недостаточно средств на балансе (нужно 30 ₽). Пополните счёт в Кабинете." }));
+        }
+      }
+      db.posts = [post].concat(db.posts.filter(p => p.id !== post.id));
         save();
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end(JSON.stringify({ ok: true }));
