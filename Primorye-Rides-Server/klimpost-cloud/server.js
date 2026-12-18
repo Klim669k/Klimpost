@@ -1,27 +1,20 @@
 
-function _pickTopicPhoto(title, usedSet) {
+const _TOPIC_RULES = [{"name":"cars","reSrc":"(^|[^а-яё])(попутк\\S*|вод[иы]тел\\S*|такси|пассажир\\S*|авто)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1549925862-990ac5b34e35?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=700&q=80"]},{"name":"houses","reSrc":"(^|[^а-яё])(дом|дома|домов|квартир\\S*|комнат\\S*|дач\\S*|аренд\\S*|сдам)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=700&q=80"]},{"name":"poultry","reSrc":"(^|[^а-яё])(кур|куры|кур[а-яё]*|несуш\\S*|яйц\\S*|яиц)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=700&q=80"]},{"name":"plants","reSrc":"(^|[^а-яё])(саженц\\S*|рассад\\S*|малин\\S*|смородин\\S*|цвет\\S*|семен\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=80"]},{"name":"field","reSrc":"(^|[^а-яё])(вспаш\\S*|мотоблок\\S*|покос\\S*|трав\\S*|сено|огород\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=700&q=80"]},{"name":"wood","reSrc":"(^|[^а-яё])(дров\\S*|угол\\S*|бер[её]зов\\S*|дубов\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1520209759809-a9bcb6cb3241?auto=format&fit=crop&w=700&q=80"]},{"name":"repair","reSrc":"(^|[^а-яё])(ремонт\\S*|сантех\\S*|электр\\S*|сварк\\S*|строй\\S*|инструм\\S*|мастер\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=700&q=80"]},{"name":"furniture","reSrc":"(^|[^а-яё])(диван\\S*|мебел\\S*|шкаф\\S*|стол\\S*|кухн\\S*|кресл\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=700&q=80"]}].map((g) => ({
+  name: g.name,
+  re: new RegExp(g.reSrc, "i"),
+  urls: g.urls
+}));
+function _pickTopicPhoto(title, usedMap) {
+  const totalUsed = usedMap.get("__TOTAL__") || 0;
+  if (totalUsed >= 30) return "";
   const t = String(title || "").toLowerCase();
-  const base = "https://images.unsplash.com/photo-";
-  const rules = [
-    { re: /попутк|вод[иы]тел|такси|пассажир/, ids: ["1549317661-bd32c8ce0db2", "1552519507-da3b142c6e3d"] },
-    { re: /саженц|рассад|малин|смородин|цвет|семен/, ids: ["1501004315643-df39326b6d1a", "1523348837708-15d4a09cfac2"] },
-    { re: /вспаш|мотоблок|покос|трав|сено/, ids: ["1500382017468-9049fed747ef", "1574943320219-553eb213f72d"] },
-    { re: /коров|быч|тел[её]н|молочн/, ids: ["1516467508483-9b61256c9ba9", "1500595046743-cd271d694d30"] },
-    { re: /ремонт|сантех|электр|сварк|строй|инструм|мастер/, ids: ["1581094794329-c8112a89af12", "1503387762-592deb58ef4e"] },
-    { re: /дом|квартир|комнат|дач|аренд|сдам/, ids: ["1568605114967-8130f3a36994", "1570129477492-45c003edd2be"] },
-    { re: /диван|мебел|шкаф|стол|кухн|кресл/, ids: ["1555041469-a586c61ea9bc", "1524758631624-e2822e304c36"] }
-  ];
-  for (const r of rules) {
+  for (const r of _TOPIC_RULES) {
     if (r.re.test(t)) {
-      const okIds = r.ids
-        .map((id) => base + id + "?auto=format&fit=crop&w=700&q=80")
-        .filter((u) => typeof _VERIFIED_PICS === "undefined" || _VERIFIED_PICS.includes(u));
-      if (!okIds.length) return "";
-      const key = r.re.source;
-      const n = usedSet.get(key) || 0;
-      if (n >= 2) return "";
-      usedSet.set(key, n + 1);
-      return okIds[n % okIds.length];
+      const n = usedMap.get(r.name) || 0;
+      if (n >= 6) return "";
+      usedMap.set(r.name, n + 1);
+      usedMap.set("__TOTAL__", totalUsed + 1);
+      return r.urls[n % r.urls.length];
     }
   }
   return "";
