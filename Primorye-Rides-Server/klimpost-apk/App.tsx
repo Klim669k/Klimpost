@@ -962,6 +962,7 @@ export default function App() {
               <Text style={{ color: C.teal, fontWeight: "800" }}>📷 Добавить фото ({addPhotos.length}/5)</Text>
             </TouchableOpacity>
 
+{addCat && addCat.id === "rides" ? <TextInput value={rideDoc} onChangeText={setRideDoc} placeholder="Авто / госномер или серия прав (для безопасности)" placeholderTextColor="#64748b" style={{ backgroundColor: "#111827", color: "#f8fafc", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: "#334155", marginBottom: 10 }} /> : null}
       <TouchableOpacity onPress={() => { setTab("map"); Alert.alert("Точка на карте", "Выберите нужное место на карте, чтобы уточнить улицу и дом."); }} style={{ backgroundColor: "#1e293b", borderWidth: 1, borderColor: "#2dd4bf", borderRadius: 12, paddingVertical: 11, alignItems: "center", marginBottom: 10 }}>
         <Text style={{ color: "#2dd4bf", fontWeight: "700", fontSize: 14 }}>📍 Указать точку на карте</Text>
       </TouchableOpacity>
