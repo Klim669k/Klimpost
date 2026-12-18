@@ -923,7 +923,7 @@ export default function App() {
 
             <TouchableOpacity onPress={() => setPicker({
               title: "Населённый пункт",
-              items: ring[addDist] || [addDist],
+              items: (Array.isArray(DISTRICTS_MAP[addDist]) ? DISTRICTS_MAP[addDist] : []) || [addDist],
               onPick: (v: string) => setAddVil(v)
             })} style={[st.selectBtn, { backgroundColor: C.card, borderColor: C.border }]}>
               <Text style={{ color: C.sub, fontSize: 11 }}>Город / село</Text>
@@ -1598,7 +1598,7 @@ export default function App() {
                   <TouchableOpacity onPress={() => { setSelDist(stepDist); setSelVil(""); setStepDist(null); setLocModal(false); }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border }}>
                     <Text style={{ color: C.green, fontWeight: "900", fontSize: 15 }}>Весь {stepDist}</Text>
                   </TouchableOpacity>
-                  {(ring[stepDist] || [])
+                  {((Array.isArray(DISTRICTS_MAP[stepDist]) ? DISTRICTS_MAP[stepDist] : []) || [])
                     .filter((v: string) => !locSearch.trim() || v.toLowerCase().includes(locSearch.trim().toLowerCase()))
                     .map((v: string) => (
                       <TouchableOpacity key={v} onPress={() => { setSelDist(stepDist); setSelVil(v); setStepDist(null); setLocModal(false); }} style={{ paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
