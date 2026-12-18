@@ -173,6 +173,7 @@ export default function App() {
   const [addVil, setAddVil] = useState("с. Михайловка");
   const [addStreet, setAddStreet] = useState("");
 
+  const returnPostRef = useRef<any>(null);
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -334,6 +335,14 @@ export default function App() {
 
   useEffect(() => {
     const bh = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (tab === "map" && returnPostRef.current) {
+        const prev = returnPostRef.current;
+        returnPostRef.current = null;
+        setActivePost(prev);
+        setTab("feed");
+        setSubView("detail");
+        return true;
+      }
       if (drawerOpen) { setDrawerOpen(false); return true; }
       if (locModal) { setLocModal(false); setStepDist(null); return true; }
       if (picker) { setPicker(null); return true; }
@@ -848,7 +857,7 @@ export default function App() {
               </View>
               <View style={{ padding: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                 <Text style={{ color: C.sub, fontSize: 12, flex: 1 }} numberOfLines={1}>📍 {activePost.village}{activePost.street ? (", " + activePost.street) : ""}</Text>
-                <TouchableOpacity onPress={() => { setMapFilter({ cat: activePost.cat || "all", sub: activePost.sub || "Все", title: activePost.village, postId: String(activePost.id || ""), village: String(activePost.village || "") } as any); setSubView("none"); setTab("map"); }} style={{ backgroundColor: C.card, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: C.teal }}>
+                <TouchableOpacity onPress={() => { returnPostRef.current = activePost; setMapFilter({ cat: activePost.cat || "all", sub: activePost.sub || "Все", title: activePost.village, focus: String(activePost.village || ""), postId: String(activePost.id || ""), village: String(activePost.village || "") } as any); setSubView("none"); setTab("map"); }} style={{ backgroundColor: C.card, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: C.teal }}>
                   <Text style={{ color: C.teal, fontSize: 12, fontWeight: "900" }}>Показать на карте</Text>
                 </TouchableOpacity>
               </View>
