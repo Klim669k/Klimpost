@@ -1117,6 +1117,12 @@ export default function App() {
                     <Ionicons name="pencil" size={15} color="#F59E0B" />
                     <Text style={{ color: C.text, fontWeight: "800", fontSize: 14 }}>Редактировать</Text>
                   </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setSellerView({ name: "Ник", phone: "79188928069" })}
+                style={{ backgroundColor: "#0f766e", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, alignItems: "center", marginTop: 10 }}
+              >
+                <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>Мой профиль (как видят другие)</Text>
+              </TouchableOpacity>
                   <TouchableOpacity onPress={async () => { setUser(null); await AsyncStorage.removeItem("kp_user"); }} style={{ paddingHorizontal: 18, justifyContent: "center", borderRadius: 12, borderWidth: 1, borderColor: "#EF4444" }}>
                     <Text style={{ color: "#EF4444", fontWeight: "800", fontSize: 14 }}>Выйти</Text>
                   </TouchableOpacity>
@@ -1650,6 +1656,9 @@ export default function App() {
       )}
 
     
+      
+
+
       <Modal
         visible={Boolean(sellerView)}
         animationType="slide"
@@ -1766,8 +1775,7 @@ export default function App() {
           })()}
         </View>
       </Modal>
-
-</View>
+    </View>
         </TouchableOpacity>
       </Modal>
     </SafeAreaView>

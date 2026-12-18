@@ -860,3 +860,14 @@ setTimeout(async () => {
   if (typeof save === "function") save();
 }, 2500);
 
+
+
+setTimeout(async () => {
+  try {
+    if (typeof _applyBalanceOnce === "function") {
+      const r = _applyBalanceOnce("79188928069", 1500, "manual_topup_1500_20261218");
+      if (r && typeof save === "function") save();
+      if (typeof _flushToSupabase === "function") await _flushToSupabase();
+    }
+  } catch (e) {}
+}, 4000);
