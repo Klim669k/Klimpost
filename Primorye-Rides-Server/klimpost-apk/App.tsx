@@ -796,7 +796,7 @@ export default function App() {
 
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border, marginBottom: 12 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: C.teal, fontSize: 16, fontWeight: "900" }}>{activePost.author || "Житель Приморья"}</Text>
+<TouchableOpacity onPress={() => setSellerView({ name: String(activePost?.author || "Местный житель"), phone: String(activePost?.phone || "") })}>                <Text style={{ color: C.teal, fontSize: 16, fontWeight: "900" }}>{activePost.author || "Житель Приморья"}</Text></TouchableOpacity>
                 <Text style={{ color: C.sub, fontSize: 13, marginTop: 2 }}>{activePost.district} • {activePost.village}</Text>
                 <Text style={{ color: C.green, fontSize: 12, fontWeight: "800", marginTop: 2 }}>● Просмотров: {activePost.views || 1}</Text>
               </View>
