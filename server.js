@@ -246,6 +246,61 @@ async function _flushToSupabase() {
 
 const server = http.createServer(async (req, res) => {
 
+  if (req.url && req.url.startsWith("/api/posts/promote") && req.method === "POST") {
+    let _pb = "";
+    req.on("data", (c) => (_pb += c));
+    req.on("end", async () => {
+      try {
+        const d = JSON.parse(_pb || "{}");
+        const mode = String(d.mode || d.action || "").toLowerCase();
+        const priceMap = { top: 100, bump: 100, hl: 100, color: 100, highlight: 100, vip: 150 };
+        const cost = priceMap[mode] || 0;
+        const pid = String(d.postId || d.id || (d.post && d.post.id) || "");
+        const post = (db.posts || []).find((x) => String(x.id) === pid);
+        if (!post || !cost) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ ok: false, error: "Объявление или услуга не найдены." }));
+        }
+        const now = Date.now();
+        const rawPhone = d.phone || (d.user && d.user.phone) || post.phone || "";
+        const ownerPhone = typeof _normPhone === "function" ? _normPhone(rawPhone) : String(rawPhone).replace(/\D/g, "");
+        const tx = typeof _applyBalanceOnce === "function"
+          ? _applyBalanceOnce(ownerPhone, -cost, "promote:" + mode + ":" + pid + ":" + Math.floor(now / 15000))
+          : null;
+        if (!tx || tx.insufficient) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ ok: false, error: "Недостаточно средств на балансе (нужно " + cost + " ₽)." }));
+        }
+        if (mode === "top" || mode === "bump") {
+          post.topUntil = now + 3 * 86400000;
+          post.bumped = true;
+          post.bumpedUntil = now + 3 * 86400000;
+          post.createdAt = now;
+        }
+        if (mode === "hl" || mode === "color" || mode === "highlight") {
+          post.highlight = true;
+          post.colored = true;
+          post.color = true;
+        }
+        if (mode === "vip") {
+          post.vip = true;
+          post.vipUntil = now + 7 * 86400000;
+        }
+        if (typeof save === "function") save();
+        if (typeof _flushToSupabase === "function") {
+          try { await _flushToSupabase(); } catch (e) {}
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: true, post, balance: tx.user ? Number(tx.user.balance || 0) : undefined }));
+      } catch (e) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: false, error: "Ошибка обработки продвижения." }));
+      }
+    });
+    return;
+  }
+
+
   if (req.url && req.url.startsWith("/api/health")) {
     const all = Array.isArray(db.posts) ? db.posts : [];
     const userCount = all.filter((p) => typeof _isUserPost === "function" ? _isUserPost(p) : !String(p.id || "").startsWith("seed")).length;
