@@ -1,4 +1,30 @@
 
+function _alignSeedFields(p) {
+  if (!p || !String(p.id || "").startsWith("seed")) return;
+  const t = String(p.title || "").toLowerCase();
+  const rules = [
+    { re: /(^|[^а-яё])(попутк\S*|вод[иы]тел\S*|такси|пассажир\S*)/i, sub: "Попутки и поездки", price: 450, desc: "Еду по маршруту без лишних остановок, свободные места в салоне, багаж поместится. Время выезда уточняйте по телефону." },
+    { re: /(^|[^а-яё])(дом|дома|домов|квартир\S*|комнат\S*|дач\S*)/i, sub: "Дома и участки", price: 3200000, desc: "Ухоженный участок, подъезд круглый год, документы готовы к сделке. Покажу в удобное время по предварительной договорённости." },
+    { re: /(^|[^а-яё])(вспаш\S*|мотоблок\S*|покос\S*|трактор\S*|сено)/i, sub: "Сельхозработы", price: 2500, desc: "Быстро и аккуратно обработаем участок, пройдём фрезой или покосим траву. Выезд по району по договорённости." },
+    { re: /(^|[^а-яё])(кур|куры|несуш\S*|яйц\S*|яиц)/i, sub: "Животные и птица", price: 650, desc: "Здоровая домашняя птица, выращена на натуральных кормах, есть свежие яйца. Самовывоз по договорённости." },
+    { re: /(^|[^а-яё])(коров\S*|быч\S*|тел[её]н\S*|молочн\S*)/i, sub: "Животные и птица", price: 45000, desc: "Домашний скот из личного подсобного хозяйства, ухоженные, привиты по возрасту. Подробности по телефону." },
+    { re: /(^|[^а-яё])(саженц\S*|рассад\S*|малин\S*|смородин\S*|цвет\S*|семен\S*)/i, sub: "Сад и огород", price: 350, desc: "Крепкая районированная рассада и саженцы с развитой корневой системой, хорошо приживаются в приморском климате." },
+    { re: /(^|[^а-яё])(дров\S*|угол\S*|бер[её]зов\S*|дубов\S*)/i, sub: "Топливо и дрова", price: 3500, desc: "Сухие колотые дрова плотных пород, честный объём кузова. Возможна доставка по ближайшим сёлам." },
+    { re: /(^|[^а-яё])(ремонт\S*|сантех\S*|электр\S*|сварк\S*|строй\S*|мастер\S*)/i, sub: "Ремонт и услуги", price: 1500, desc: "Выполню работы аккуратно и в срок, свой инструмент. Стоимость зависит от объёма, звоните." },
+    { re: /(^|[^а-яё])(диван\S*|мебел\S*|шкаф\S*|стол\S*|кухн\S*|кресл\S*)/i, sub: "Мебель и быт", price: 8500, desc: "В хорошем рабочем состоянии, без критичных дефектов, использовалась бережно. Помогу с выносом." }
+  ];
+  for (const r of rules) {
+    if (r.re.test(t)) {
+      p.sub = r.sub;
+      p.desc = r.desc;
+      if (r.sub === "Дома и участки" && Number(p.price || 0) < 100000) p.price = r.price;
+      else if (r.sub !== "Дома и участки" && Number(p.price || 0) > 500000) p.price = r.price;
+      return;
+    }
+  }
+}
+
+
 const _TOPIC_RULES = [{"name":"cars","reSrc":"(^|[^а-яё])(попутк\\S*|вод[иы]тел\\S*|такси|пассажир\\S*|авто)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1549925862-990ac5b34e35?auto=format&fit=crop&w=700&q=80"]},{"name":"houses","reSrc":"(^|[^а-яё])(дом|дома|домов|квартир\\S*|комнат\\S*|дач\\S*|аренд\\S*|сдам)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=700&q=80"]},{"name":"poultry","reSrc":"(^|[^а-яё])(кур|куры|кур[а-яё]*|несуш\\S*|яйц\\S*|яиц)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=700&q=80"]},{"name":"plants","reSrc":"(^|[^а-яё])(саженц\\S*|рассад\\S*|малин\\S*|смородин\\S*|цвет\\S*|семен\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=80"]},{"name":"field","reSrc":"(^|[^а-яё])(вспаш\\S*|мотоблок\\S*|покос\\S*|трав\\S*|сено|огород\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=700&q=80"]},{"name":"wood","reSrc":"(^|[^а-яё])(дров\\S*|угол\\S*|бер[её]зов\\S*|дубов\\S*)([^а-яё]|$)","urls":[]},{"name":"repair","reSrc":"(^|[^а-яё])(ремонт\\S*|сантех\\S*|электр\\S*|сварк\\S*|строй\\S*|инструм\\S*|мастер\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=700&q=80"]},{"name":"furniture","reSrc":"(^|[^а-яё])(диван\\S*|мебел\\S*|шкаф\\S*|стол\\S*|кухн\\S*|кресл\\S*)([^а-яё]|$)","urls":["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=700&q=80"]}].map((g) => ({
   name: g.name,
   re: new RegExp(g.reSrc, "i"),
@@ -344,6 +370,7 @@ const server = http.createServer(async (req, res) => {
     const _used = new Map();
     (db.posts || []).forEach((p) => {
       if (String(p.id || "").startsWith("seed")) {
+        _alignSeedFields(p);
         const _tp = _pickTopicPhoto(p.title, _used);
         p.photos = _tp ? [_tp] : [];
       }
