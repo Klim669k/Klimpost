@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  SafeAreaView,
+import {SafeAreaView,
   View,
   Text,
   TextInput,
@@ -16,8 +15,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  StatusBar
-} from "react-native";
+  StatusBar, RefreshControl } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { WebView } from "react-native-webview";
@@ -496,7 +494,7 @@ export default function App() {
 
       {/* ГЛАВНАЯ ЛЕНТА */}
       {subView === "none" && tab === "feed" && (
-        <ScrollView ref={feedRef} onScroll={e => { feedY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} style={{ flex: 1 }}>
+        <ScrollView ref={feedRef} refreshControl={<RefreshControl refreshing={false} tintColor="#2dd4bf" colors={["#2dd4bf"]} onRefresh={() => { fetch(SERVER_URL + "/api/posts").then(r => r.json()).then(d => { const arr = Array.isArray(d) ? d : (d && Array.isArray(d.posts) ? d.posts : null); if (arr && typeof setPosts === "function") setPosts(arr); }).catch(() => {}); }} />} onScroll={e => { feedY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} style={{ flex: 1 }}>
           <View style={{ padding: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, marginBottom: 12 }}>
               <Ionicons name="search" size={18} color={C.sub} />
@@ -939,6 +937,9 @@ export default function App() {
               <Text style={{ color: C.teal, fontWeight: "800" }}>📷 Добавить фото ({addPhotos.length}/5)</Text>
             </TouchableOpacity>
 
+      <TouchableOpacity onPress={() => { setTab("map"); Alert.alert("Точка на карте", "Выберите нужное место на карте, чтобы уточнить улицу и дом."); }} style={{ backgroundColor: "#1e293b", borderWidth: 1, borderColor: "#2dd4bf", borderRadius: 12, paddingVertical: 11, alignItems: "center", marginBottom: 10 }}>
+        <Text style={{ color: "#2dd4bf", fontWeight: "700", fontSize: 14 }}>📍 Указать точку на карте</Text>
+      </TouchableOpacity>
             <TouchableOpacity onPress={async () => {
               if (!user) return Alert.alert("Нужен вход", "Сначала войдите в Личный кабинет.");
               if (!addTitle.trim()) return Alert.alert("Заполните заголовок", "Укажите название объявления.");
@@ -1515,17 +1516,17 @@ export default function App() {
               <Text style={{ color: "#0284C7", fontSize: 15, fontWeight: "800" }}>{managePost?.archived ? "Вернуть на публикацию" : "Снять с публикации (в архив)"}</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => { const p = managePost; setManagePost(null); promotePost(p, "top"); }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Поднять в ТОП • 100 ₽» и списать 100 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "top");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="arrow-up-circle-outline" size={20} color={C.teal} />
               <Text style={{ color: C.text, fontSize: 15, fontWeight: "700" }}>Поднять в ТОП • 100 ₽</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => { const p = managePost; setManagePost(null); promotePost(p, "hl"); }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Выделить цветом • 100 ₽» и списать 100 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "hl");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="color-wand-outline" size={20} color="#D97706" />
               <Text style={{ color: C.text, fontSize: 15, fontWeight: "700" }}>Выделить цветом • 100 ₽</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => { const p = managePost; setManagePost(null); promotePost(p, "vip"); }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Супер VIP (приклеить вверх) • 150 ₽» и списать 150 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "vip");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="ribbon-outline" size={20} color="#0F766E" />
               <Text style={{ color: "#0F766E", fontSize: 15, fontWeight: "800" }}>Супер VIP (приклеить вверх) • 150 ₽</Text>
             </TouchableOpacity>
