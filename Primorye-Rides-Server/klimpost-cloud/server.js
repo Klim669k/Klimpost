@@ -240,6 +240,43 @@ async function _flushToSupabase() {
 
 const server = http.createServer(async (req, res) => {
 
+  if (req.url && req.url.startsWith("/api/report") && req.method === "POST") {
+    let _rb = "";
+    req.on("data", (ch) => (_rb += ch));
+    req.on("end", async () => {
+      try {
+        const d = JSON.parse(_rb || "{}");
+        db.reports = Array.isArray(db.reports) ? db.reports : [];
+        db.reports.unshift({ id: "rep_" + Date.now(), targetId: String(d.targetId || ""), targetPhone: String(d.targetPhone || "").replace(/\D/g, ""), reason: String(d.reason || "Жалоба").slice(0, 300), at: Date.now() });
+        if (typeof save === "function") save();
+        if (typeof _flushToSupabase === "function") { try { await _flushToSupabase(); } catch (e) {} }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: true }));
+      } catch (e) { res.writeHead(400, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ ok: false })); }
+    });
+    return;
+  }
+  if (req.url && req.url.startsWith("/api/admin/blacklist") && req.method === "POST") {
+    let _bb = "";
+    req.on("data", (ch) => (_bb += ch));
+    req.on("end", async () => {
+      try {
+        const d = JSON.parse(_bb || "{}");
+        if (String(d.adminPhone || "").replace(/\D/g, "") !== "79188928069") { res.writeHead(403, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ ok: false })); }
+        const tp = String(d.targetPhone || "").replace(/\D/g, "");
+        db.blacklist = Array.isArray(db.blacklist) ? db.blacklist : [];
+        if (tp && !db.blacklist.includes(tp)) db.blacklist.push(tp);
+        (db.posts || []).forEach((p) => { if (String(p.phone || "").replace(/\D/g, "") === tp) { p.archived = true; p.archive = true; } });
+        if (typeof save === "function") save();
+        if (typeof _flushToSupabase === "function") { try { await _flushToSupabase(); } catch (e) {} }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: true, blocked: tp }));
+      } catch (e) { res.writeHead(400, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ ok: false })); }
+    });
+    return;
+  }
+
+
   if (req.url && req.url.startsWith("/api/posts/promote") && req.method === "POST") {
     let _pb = "";
     req.on("data", (c) => (_pb += c));

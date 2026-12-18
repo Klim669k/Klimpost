@@ -1,3 +1,11 @@
+function _makePublicId(raw: string): string {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (!digits) return "KP-10000";
+  let h = 2166136261;
+  for (let i = 0; i < digits.length; i++) { h ^= digits.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return "KP-" + String(10000 + (Math.abs(h >>> 0) % 90000));
+}
+
 import React, { useState, useEffect, useRef } from "react";
 import {SafeAreaView,
   View,
@@ -179,6 +187,7 @@ export default function App() {
   const [sellerReviews, setSellerReviews] = useState<Record<string, { author: string; rating: number; text: string; date: string }[]>>({});
   const [revStars, setRevStars] = useState<number>(5);
   const [revText, setRevText] = useState<string>("");
+  const [rideDoc, setRideDoc] = useState<string>("");
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -970,7 +979,7 @@ export default function App() {
                 sub: addSub,
                 title: addTitle.trim(),
                 price: addCat.id === "free" ? "Бесплатно" : ((addPrice.trim() || "Договорная") + (/\d/.test(addPrice) ? " ₽" : "")),
-                desc: addDesc.trim(),
+                desc: (addDesc.trim() + (addCat && addCat.id === "rides" && rideDoc.trim() ? ("\nАвто / права: " + rideDoc.trim()) : "")),
                 district: addDist,
                 village: addVil,
                 street: addStreet.trim(),
@@ -1676,6 +1685,7 @@ export default function App() {
             const sPhone = String(sellerView.phone || "").replace(/\D/g, "");
             const sName = String(sellerView.name || "Местный житель");
             const sKey = sPhone || sName.toLowerCase();
+            const sPublicId = _makePublicId(sKey);
             const sPosts = (posts || []).filter((p: any) => {
               if (!p || p.archived || p.archive) return false;
               const pp = String(p.phone || "").replace(/\D/g, "");
@@ -1695,6 +1705,17 @@ export default function App() {
               <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
                 <View style={{ backgroundColor: "#111827", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#1f2937", marginBottom: 12 }}>
                   <Text style={{ color: "#f8fafc", fontSize: 20, fontWeight: "800" }}>{sName}</Text>
+                  <Text style={{ color: "#64748b", fontSize: 12, fontWeight: "700", marginTop: 2 }}>ID: {sPublicId}</Text>
+                  <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+                    <TouchableOpacity onPress={async () => { try { await fetch(SERVER_URL + "/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ targetId: sPublicId, targetPhone: sPhone, reason: "Жалоба из профиля" }) }); Alert.alert("Отправлено", "Жалоба на " + sPublicId + " сохранена."); } catch (e) { Alert.alert("Ошибка", "Нет связи с сервером."); } }} style={{ backgroundColor: "#334155", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
+                      <Text style={{ color: "#fca5a5", fontSize: 12, fontWeight: "700" }}>Пожаловаться</Text>
+                    </TouchableOpacity>
+                    {sPhone ? (
+                      <TouchableOpacity onPress={() => Alert.alert("Блокировка", "Скрыть все объявления " + sPublicId + "?", [{ text: "Отмена", style: "cancel" }, { text: "Заблокировать", onPress: async () => { try { const r = await fetch(SERVER_URL + "/api/admin/blacklist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPhone: "79188928069", targetPhone: sPhone }) }); const d = await r.json(); Alert.alert(d && d.ok ? "Готово" : "Доступ", d && d.ok ? ("Аккаунт " + sPublicId + " заблокирован.") : "Только для администратора."); } catch (e) {} } }])} style={{ backgroundColor: "#7f1d1d", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
+                        <Text style={{ color: "#fecaca", fontSize: 12, fontWeight: "700" }}>Заблокировать</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
                   <Text style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>{sCity}</Text>
                   <Text style={{ color: "#fbbf24", fontSize: 13, fontWeight: "700", marginTop: 6 }}>
                     {avgRating ? ("Рейтинг доверия: " + avgRating + " ★ (" + revs.length + ")") : "Рейтинг доверия: пока нет отзывов"}
