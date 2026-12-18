@@ -1,4 +1,32 @@
 
+function _pickTopicPhoto(title, usedSet) {
+  const t = String(title || "").toLowerCase();
+  const base = "https://images.unsplash.com/photo-";
+  const rules = [
+    { re: /попутк|авто|машин|вод[иы]тел|такси|доставк|перевоз/, ids: ["1549317661-bd32c8ce0db2", "1552519507-da3b142c6e3d"] },
+    { re: /саженц|рассад|малин|смородин|цвет|семен|огород/, ids: ["1501004315643-df39326b6d1a", "1523348837708-15d4a09cfac2"] },
+    { re: /вспаш|мотоблок|покос|трав|участ|сено|земл/, ids: ["1500382017468-9049fed747ef", "1574943320219-553eb213f72d"] },
+    { re: /кур|яйц|коров|быч|свин|коз|крол|ферм|молод/, ids: ["1516467508483-9b61256c9ba9", "1500595046743-cd271d694d30"] },
+    { re: /ремонт|сантех|электр|сварк|строй|инструм|мастер/, ids: ["1581094794329-c8112a89af12", "1503387762-592deb58ef4e"] },
+    { re: /дом|квартир|комнат|дач|аренд|сдам|продам дом/, ids: ["1568605114967-8130f3a36994", "1570129477492-45c003edd2be"] },
+    { re: /диван|мебел|шкаф|стол|кухн|кресл/, ids: ["1555041469-a586c61ea9bc", "1524758631624-e2822e304c36"] }
+  ];
+  for (const r of rules) {
+    if (r.re.test(t)) {
+      for (const id of r.ids) {
+        const u = base + id + "?auto=format&fit=crop&w=700&q=80";
+        if (!usedSet.has(u)) {
+          usedSet.add(u);
+          return u;
+        }
+      }
+      return "";
+    }
+  }
+  return "";
+}
+
+
 process.on("uncaughtException", (err) => {
   console.error("[KLIMPOST SAFE CATCH]", err && err.message ? err.message : err);
 });
@@ -227,16 +255,11 @@ const server = http.createServer(async (req, res) => {
 
 
   if (req.url && req.url.startsWith("/api/posts") && req.method === "GET") {
-    const _pics = _VERIFIED_PICS.length ? _VERIFIED_PICS : ["https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1587049273719-3bc54d589229?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1518976788349-d04b90228f8a?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1589923188900-df51cfa97cd3?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1560493676-0402201848da?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1501004315643-df39326b6d1a?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1513694203194-c1c901356f9f?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1533478784933-5665ffd072d8?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1584622650111-9a159971eaa5?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1518780319425-eae509ded290?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1516467508483-9b61256c9ba9?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1595841696677-6489ff3f8cd1?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=700&q=80"];
-    let _k = 0;
+    const _used = new Set();
     (db.posts || []).forEach((p) => {
       if (String(p.id || "").startsWith("seed")) {
-        if (_k % 2 === 0 && (_k / 2) < _pics.length) {
-          p.photos = [_pics[_k / 2]];
-        } else {
-          p.photos = [];
-        }
-        _k++;
+        const _tp = _pickTopicPhoto(p.title, _used);
+        p.photos = _tp ? [_tp] : [];
       }
     });
   }
