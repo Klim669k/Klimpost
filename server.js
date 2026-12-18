@@ -15,7 +15,7 @@ function _pickTopicPhoto(title, usedSet) {
     if (r.re.test(t)) {
       for (const id of r.ids) {
         const u = base + id + "?auto=format&fit=crop&w=700&q=80";
-        if (!usedSet.has(u)) {
+        if (!usedSet.has(u) && (typeof _VERIFIED_PICS === "undefined" || _VERIFIED_PICS.includes(u))) {
           usedSet.add(u);
           return u;
         }
