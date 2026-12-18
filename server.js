@@ -3,24 +3,25 @@ function _pickTopicPhoto(title, usedSet) {
   const t = String(title || "").toLowerCase();
   const base = "https://images.unsplash.com/photo-";
   const rules = [
-    { re: /попутк|авто|машин|вод[иы]тел|такси|доставк|перевоз/, ids: ["1549317661-bd32c8ce0db2", "1552519507-da3b142c6e3d"] },
-    { re: /саженц|рассад|малин|смородин|цвет|семен|огород/, ids: ["1501004315643-df39326b6d1a", "1523348837708-15d4a09cfac2"] },
-    { re: /вспаш|мотоблок|покос|трав|участ|сено|земл/, ids: ["1500382017468-9049fed747ef", "1574943320219-553eb213f72d"] },
-    { re: /кур|яйц|коров|быч|свин|коз|крол|ферм|молод/, ids: ["1516467508483-9b61256c9ba9", "1500595046743-cd271d694d30"] },
+    { re: /попутк|вод[иы]тел|такси|пассажир/, ids: ["1549317661-bd32c8ce0db2", "1552519507-da3b142c6e3d"] },
+    { re: /саженц|рассад|малин|смородин|цвет|семен/, ids: ["1501004315643-df39326b6d1a", "1523348837708-15d4a09cfac2"] },
+    { re: /вспаш|мотоблок|покос|трав|сено/, ids: ["1500382017468-9049fed747ef", "1574943320219-553eb213f72d"] },
+    { re: /коров|быч|тел[её]н|молочн/, ids: ["1516467508483-9b61256c9ba9", "1500595046743-cd271d694d30"] },
     { re: /ремонт|сантех|электр|сварк|строй|инструм|мастер/, ids: ["1581094794329-c8112a89af12", "1503387762-592deb58ef4e"] },
-    { re: /дом|квартир|комнат|дач|аренд|сдам|продам дом/, ids: ["1568605114967-8130f3a36994", "1570129477492-45c003edd2be"] },
+    { re: /дом|квартир|комнат|дач|аренд|сдам/, ids: ["1568605114967-8130f3a36994", "1570129477492-45c003edd2be"] },
     { re: /диван|мебел|шкаф|стол|кухн|кресл/, ids: ["1555041469-a586c61ea9bc", "1524758631624-e2822e304c36"] }
   ];
   for (const r of rules) {
     if (r.re.test(t)) {
-      for (const id of r.ids) {
-        const u = base + id + "?auto=format&fit=crop&w=700&q=80";
-        if (!usedSet.has(u) && (typeof _VERIFIED_PICS === "undefined" || _VERIFIED_PICS.includes(u))) {
-          usedSet.add(u);
-          return u;
-        }
-      }
-      return "";
+      const okIds = r.ids
+        .map((id) => base + id + "?auto=format&fit=crop&w=700&q=80")
+        .filter((u) => typeof _VERIFIED_PICS === "undefined" || _VERIFIED_PICS.includes(u));
+      if (!okIds.length) return "";
+      const key = r.re.source;
+      const n = usedSet.get(key) || 0;
+      if (n >= 2) return "";
+      usedSet.set(key, n + 1);
+      return okIds[n % okIds.length];
     }
   }
   return "";
@@ -310,7 +311,7 @@ const server = http.createServer(async (req, res) => {
 
 
   if (req.url && req.url.startsWith("/api/posts") && req.method === "GET") {
-    const _used = new Set();
+    const _used = new Map();
     (db.posts || []).forEach((p) => {
       if (String(p.id || "").startsWith("seed")) {
         const _tp = _pickTopicPhoto(p.title, _used);
