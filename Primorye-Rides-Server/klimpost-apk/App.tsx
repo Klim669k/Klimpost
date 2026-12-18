@@ -712,7 +712,7 @@ export default function App() {
               </TouchableOpacity>
             </View>
           )}
-          <WebView ref={mapWebRef} onMessage={(e) => { try { const m = JSON.parse(e.nativeEvent.data); if (m.type === "openUrl" && m.url) { Linking.openURL(String(m.url)).catch(() => {}); return; } if (m.type === "pickedPoint") { if (typeof setAddDesc === "function" && m.address) { setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + m.address).trim()); } Alert.alert("Точка выбрана", String(m.address || "")); return; } if (m.type === "goAuth") { setSubView("none"); setTab("cab"); return; } const pid = m.id || m.postId; if (pid) { const found = posts.find(x => String(x.id) === String(pid)); if (found) { openedFromMapRef.current = true; setActivePost(found); setSubView("detail"); } } } catch (err) {} }} source={{ uri: SERVER_URL + "/map" + (mapFilter ? ("?cat=" + encodeURIComponent(mapFilter.cat) + "&sub=" + encodeURIComponent(mapFilter.sub)) : "") + ((mapFilter as any)?.postId ? ("&id=" + encodeURIComponent(String((mapFilter as any)?.postId))) : "") + ((mapFilter as any)?.village || (mapFilter as any)?.focus ? ("&village=" + encodeURIComponent(String((mapFilter as any)?.village || (mapFilter as any)?.focus)) + "&focus=" + encodeURIComponent(String((mapFilter as any)?.focus || (mapFilter as any)?.village)) + ((mapFilter as any)?.pick ? "&pick=1" : "")) : "") }}
+          <WebView ref={mapWebRef} onMessage={(e) => { try { const m = JSON.parse(e.nativeEvent.data); if (m.type === "openUrl" && m.url) { Linking.openURL(String(m.url)).catch(() => {}); return; } if (m.type === "pickedPointDone") { if (typeof setAddDesc === "function" && m.address) { setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + m.address).trim()); } setTab("add"); return; } if (m.type === "pickedPoint") { if (typeof setAddDesc === "function" && m.address) { setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + m.address).trim()); } Alert.alert("Точка выбрана", String(m.address || "")); return; } if (m.type === "goAuth") { setSubView("none"); setTab("cab"); return; } const pid = m.id || m.postId; if (pid) { const found = posts.find(x => String(x.id) === String(pid)); if (found) { openedFromMapRef.current = true; setActivePost(found); setSubView("detail"); } } } catch (err) {} }} source={{ uri: SERVER_URL + "/map" + (mapFilter ? ("?cat=" + encodeURIComponent(mapFilter.cat) + "&sub=" + encodeURIComponent(mapFilter.sub)) : "") + ((mapFilter as any)?.postId ? ("&id=" + encodeURIComponent(String((mapFilter as any)?.postId))) : "") + ((mapFilter as any)?.village || (mapFilter as any)?.focus ? ("&village=" + encodeURIComponent(String((mapFilter as any)?.village || (mapFilter as any)?.focus)) + "&focus=" + encodeURIComponent(String((mapFilter as any)?.focus || (mapFilter as any)?.village)) + ((mapFilter as any)?.pick ? "&pick=1" : "")) : "") }}
             style={{ flex: 1 }}
             geolocationEnabled
             
@@ -1127,16 +1127,16 @@ export default function App() {
                     <Ionicons name="pencil" size={15} color="#F59E0B" />
                     <Text style={{ color: C.text, fontWeight: "800", fontSize: 14 }}>Редактировать</Text>
                   </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setSellerView({ name: "Ник", phone: "79188928069" })}
-                style={{ backgroundColor: "#0f766e", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, alignItems: "center", marginTop: 10 }}
-              >
-                <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>Мой профиль (как видят другие)</Text>
-              </TouchableOpacity>
                   <TouchableOpacity onPress={async () => { setUser(null); await AsyncStorage.removeItem("kp_user"); }} style={{ paddingHorizontal: 18, justifyContent: "center", borderRadius: 12, borderWidth: 1, borderColor: "#EF4444" }}>
                     <Text style={{ color: "#EF4444", fontWeight: "800", fontSize: 14 }}>Выйти</Text>
                   </TouchableOpacity>
                 </View>
+            <TouchableOpacity
+              onPress={() => { setSellerTab("posts"); setSellerView({ name: "Ник", phone: "79188928069" }); }}
+              style={{ backgroundColor: "#0f766e", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, alignItems: "center", marginTop: 10 }}
+            >
+              <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>Мой профиль (как видят другие)</Text>
+            </TouchableOpacity>
 
                 {editProfile && (
                   <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10 }}>
@@ -1671,6 +1671,8 @@ export default function App() {
 
       <Modal
         visible={Boolean(sellerView)}
+        transparent={false}
+        presentationStyle="fullScreen"
         animationType="slide"
         onRequestClose={() => setSellerView(null)}
       >
