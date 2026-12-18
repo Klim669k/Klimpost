@@ -174,6 +174,7 @@ export default function App() {
   const [addStreet, setAddStreet] = useState("");
 
   const returnPostRef = useRef<any>(null);
+  const openedFromMapRef = useRef<boolean>(false);
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -335,6 +336,8 @@ export default function App() {
 
   useEffect(() => {
     const bh = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (subView === "detail" && openedFromMapRef.current) { openedFromMapRef.current = false; setSubView("none"); setTab("map"); return true; }
+      if (subView === "detail" && openedFromMapRef.current) { openedFromMapRef.current = false; setSubView("none"); setTab("map"); return true; }
       if (tab === "map" && returnPostRef.current) {
         const prev = returnPostRef.current;
         returnPostRef.current = null;
@@ -696,7 +699,7 @@ export default function App() {
               </TouchableOpacity>
             </View>
           )}
-          <WebView ref={mapWebRef} onMessage={(e) => { try { const m = JSON.parse(e.nativeEvent.data); if (m.type === "openUrl" && m.url) { Linking.openURL(String(m.url)).catch(() => {}); return; } if (m.type === "goAuth") { setSubView("none"); setTab("cab"); return; } const pid = m.id || m.postId; if (pid) { const found = posts.find(x => String(x.id) === String(pid)); if (found) { setActivePost(found); setSubView("detail"); } } } catch (err) {} }} source={{ uri: SERVER_URL + "/map" + (mapFilter ? ("?cat=" + encodeURIComponent(mapFilter.cat) + "&sub=" + encodeURIComponent(mapFilter.sub)) : "") }}
+          <WebView ref={mapWebRef} onMessage={(e) => { try { const m = JSON.parse(e.nativeEvent.data); if (m.type === "openUrl" && m.url) { Linking.openURL(String(m.url)).catch(() => {}); return; } if (m.type === "goAuth") { setSubView("none"); setTab("cab"); return; } const pid = m.id || m.postId; if (pid) { const found = posts.find(x => String(x.id) === String(pid)); if (found) { openedFromMapRef.current = true; setActivePost(found); setSubView("detail"); } } } catch (err) {} }} source={{ uri: SERVER_URL + "/map" + (mapFilter ? ("?cat=" + encodeURIComponent(mapFilter.cat) + "&sub=" + encodeURIComponent(mapFilter.sub)) : "") + ((mapFilter as any).postId ? ("&id=" + encodeURIComponent(String((mapFilter as any).postId))) : "") + ((mapFilter as any).village || (mapFilter as any).focus ? ("&village=" + encodeURIComponent(String((mapFilter as any).village || (mapFilter as any).focus)) + "&focus=" + encodeURIComponent(String((mapFilter as any).focus || (mapFilter as any).village))) : "") }}
             style={{ flex: 1 }}
             geolocationEnabled
             
@@ -1618,13 +1621,13 @@ export default function App() {
             </ScrollView>
           
       {topBanner && (
-        <TouchableOpacity onPress={() => { const found = posts.find((x: any) => String(x.id) === String(topBanner.postId)); setTopBanner(null); if (found) { setActivePost(found); setSubView("detail"); } }} style={{ position: "absolute", top: 42, left: 12, right: 12, zIndex: 999, backgroundColor: "#0f172a", borderWidth: 1, borderColor: "#0d9488", borderRadius: 12, padding: 12 }}>
+        <TouchableOpacity onPress={() => { const found = posts.find((x: any) => String(x.id) === String(topBanner.postId)); setTopBanner(null); if (found) { openedFromMapRef.current = true; setActivePost(found); setSubView("detail"); } }} style={{ position: "absolute", top: 42, left: 12, right: 12, zIndex: 999, backgroundColor: "#0f172a", borderWidth: 1, borderColor: "#0d9488", borderRadius: 12, padding: 12 }}>
           <Text style={{ color: "#2dd4bf", fontWeight: "800", fontSize: 13 }}>{topBanner.title}</Text>
           <Text style={{ color: "#f8fafc", fontSize: 12, marginTop: 2 }}>{topBanner.body}</Text>
         </TouchableOpacity>
       )}
       {sellerView && (
-        <View style={{ position: "absolute", inset: 0, zIndex: 990, backgroundColor: "#0b1324", padding: 14, paddingTop: 48 }}>
+        <View style={{ position: "absolute", inset: 0, zIndex: 9999, elevation: 50, backgroundColor: "#0b1324", padding: 14, paddingTop: 48 }}>
           <TouchableOpacity onPress={() => setSellerView(null)} style={{ marginBottom: 12 }}>
             <Text style={{ color: "#2dd4bf", fontWeight: "800", fontSize: 15 }}>← Назад к объявлению</Text>
           </TouchableOpacity>
