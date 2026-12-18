@@ -1669,13 +1669,7 @@ export default function App() {
       
 
 
-      <Modal
-        visible={Boolean(sellerView)}
-        transparent={false}
-        presentationStyle="fullScreen"
-        animationType="slide"
-        onRequestClose={() => setSellerView(null)}
-      >
+      {sellerView ? (<View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, elevation: 999, backgroundColor: "#0b1220" }}>
         <View style={{ flex: 1, backgroundColor: "#0b1220", paddingTop: 42, paddingHorizontal: 14 }}>
           <TouchableOpacity
             onPress={() => setSellerView(null)}
@@ -1798,7 +1792,7 @@ export default function App() {
             );
           })()}
         </View>
-      </Modal>
+      </View>) : null}
     </View>
         </TouchableOpacity>
       </Modal>
