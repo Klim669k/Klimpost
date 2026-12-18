@@ -175,6 +175,10 @@ export default function App() {
 
   const returnPostRef = useRef<any>(null);
   const openedFromMapRef = useRef<boolean>(false);
+  const [sellerTab, setSellerTab] = useState<"posts" | "reviews">("posts");
+  const [sellerReviews, setSellerReviews] = useState<Record<string, { author: string; rating: number; text: string; date: string }[]>>({});
+  const [revStars, setRevStars] = useState<number>(5);
+  const [revText, setRevText] = useState<string>("");
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -1627,16 +1631,16 @@ export default function App() {
           <Text style={{ color: "#f8fafc", fontSize: 12, marginTop: 2 }}>{topBanner.body}</Text>
         </TouchableOpacity>
       )}
-      {sellerView && (
+      {false && sellerView && (
         <View style={{ position: "absolute", inset: 0, zIndex: 9999, elevation: 50, backgroundColor: "#0b1324", padding: 14, paddingTop: 48 }}>
           <TouchableOpacity onPress={() => setSellerView(null)} style={{ marginBottom: 12 }}>
             <Text style={{ color: "#2dd4bf", fontWeight: "800", fontSize: 15 }}>← Назад к объявлению</Text>
           </TouchableOpacity>
-          <Text style={{ color: "#f8fafc", fontWeight: "900", fontSize: 19 }}>{sellerView.name || "Продавец"}</Text>
-          <TouchableOpacity onPress={() => toggleSellerSub(sellerView.name, sellerView.phone)} style={{ marginTop: 10, marginBottom: 14, backgroundColor: subscribedSellers.includes(sellerView.phone || sellerView.name) ? "#1e293b" : "#0d9488", borderRadius: 10, paddingVertical: 10, alignItems: "center" }}>
-            <Text style={{ color: "#fff", fontWeight: "800" }}>{subscribedSellers.includes(sellerView.phone || sellerView.name) ? "✓ Вы подписаны на новые объявления" : "🔔 Подписаться на обновления"}</Text>
+          <Text style={{ color: "#f8fafc", fontWeight: "900", fontSize: 19 }}>{(sellerView as any)?.name || "Продавец"}</Text>
+          <TouchableOpacity onPress={() => toggleSellerSub((sellerView as any)?.name, (sellerView as any)?.phone)} style={{ marginTop: 10, marginBottom: 14, backgroundColor: subscribedSellers.includes((sellerView as any)?.phone || (sellerView as any)?.name) ? "#1e293b" : "#0d9488", borderRadius: 10, paddingVertical: 10, alignItems: "center" }}>
+            <Text style={{ color: "#fff", fontWeight: "800" }}>{subscribedSellers.includes((sellerView as any)?.phone || (sellerView as any)?.name) ? "✓ Вы подписаны на новые объявления" : "🔔 Подписаться на обновления"}</Text>
           </TouchableOpacity>
-          {posts.filter((p: any) => (sellerView.phone && String(p.phone || "") === String(sellerView.phone)) || (!sellerView.phone && p.author === sellerView.name)).map((p: any) => (
+          {posts.filter((p: any) => ((sellerView as any)?.phone && String(p.phone || "") === String((sellerView as any)?.phone)) || (!(sellerView as any)?.phone && p.author === (sellerView as any)?.name)).map((p: any) => (
             <TouchableOpacity key={String(p.id)} onPress={() => { setSellerView(null); setActivePost(p); setSubView("detail"); }} style={{ backgroundColor: "#111c33", borderRadius: 12, padding: 12, marginBottom: 8 }}>
               <Text style={{ color: "#f8fafc", fontWeight: "800" }}>{p.title}</Text>
               <Text style={{ color: "#10b981", fontWeight: "900", marginTop: 3 }}>{p.price}</Text>
@@ -1645,7 +1649,125 @@ export default function App() {
         </View>
       )}
 
-    </View>
+    
+      <Modal
+        visible={Boolean(sellerView)}
+        animationType="slide"
+        onRequestClose={() => setSellerView(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: "#0b1220", paddingTop: 42, paddingHorizontal: 14 }}>
+          <TouchableOpacity
+            onPress={() => setSellerView(null)}
+            style={{ alignSelf: "flex-start", backgroundColor: "#1e293b", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, marginBottom: 14 }}
+          >
+            <Text style={{ color: "#2dd4bf", fontWeight: "800", fontSize: 14 }}>← Назад</Text>
+          </TouchableOpacity>
+          {(() => {
+            if (!sellerView) return null;
+            const sPhone = String(sellerView.phone || "").replace(/\D/g, "");
+            const sName = String(sellerView.name || "Местный житель");
+            const sKey = sPhone || sName.toLowerCase();
+            const sPosts = (posts || []).filter((p: any) => {
+              if (!p || p.archived || p.archive) return false;
+              const pp = String(p.phone || "").replace(/\D/g, "");
+              if (sPhone && pp) return pp === sPhone;
+              return String(p.author || "Местный житель") === sName;
+            });
+            const sCity = (sPosts[0] && sPosts[0].village) || "Приморский край";
+            const revs = sellerReviews[sKey] || [];
+            const avgRating = revs.length
+              ? (revs.reduce((acc, r) => acc + r.rating, 0) / revs.length).toFixed(1)
+              : null;
+            const isSub = Array.isArray(subPhones) && sPhone
+              ? subPhones.some((x: any) => String((typeof x === "string" ? x : (x && x.phone)) || "").replace(/\D/g, "") === sPhone)
+              : false;
+            const subsCount = isSub ? 1 : 0;
+            return (
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
+                <View style={{ backgroundColor: "#111827", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#1f2937", marginBottom: 12 }}>
+                  <Text style={{ color: "#f8fafc", fontSize: 20, fontWeight: "800" }}>{sName}</Text>
+                  <Text style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>{sCity}</Text>
+                  <Text style={{ color: "#fbbf24", fontSize: 13, fontWeight: "700", marginTop: 6 }}>
+                    {avgRating ? ("Рейтинг доверия: " + avgRating + " ★ (" + revs.length + ")") : "Рейтинг доверия: пока нет отзывов"}
+                  </Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
+                    <Text style={{ color: "#cbd5e1", fontSize: 13 }}>Подписчиков: {subsCount}</Text>
+                    {sPhone ? (
+                      <TouchableOpacity
+                        onPress={() => { try { setSubPhones((prev: any) => { const arr = Array.isArray(prev) ? prev : []; const exists = arr.some((x: any) => String((typeof x === "string" ? x : (x && x.phone)) || "").replace(/\D/g, "") === sPhone); return exists ? arr.filter((x: any) => String((typeof x === "string" ? x : (x && x.phone)) || "").replace(/\D/g, "") !== sPhone) : [...arr, sPhone]; }); } catch (e) {} }}
+                        style={{ backgroundColor: isSub ? "#1e293b" : "#0d9488", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 }}
+                      >
+                        <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 13 }}>{isSub ? "Вы подписаны" : "Подписаться"}</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+                  <TouchableOpacity onPress={() => setSellerTab("posts")} style={{ flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center", backgroundColor: sellerTab === "posts" ? "#0d9488" : "#1e293b" }}>
+                    <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 13 }}>Объявления ({sPosts.length})</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => setSellerTab("reviews")} style={{ flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center", backgroundColor: sellerTab === "reviews" ? "#0d9488" : "#1e293b" }}>
+                    <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 13 }}>Отзывы ({revs.length})</Text>
+                  </TouchableOpacity>
+                </View>
+                {sellerTab === "posts" ? (
+                  sPosts.length ? sPosts.map((p: any) => (
+                    <TouchableOpacity
+                      key={String(p.id)}
+                      onPress={() => { setSellerView(null); setActivePost(p); setSubView("detail"); }}
+                      style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#111827", borderRadius: 12, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: "#1f2937" }}
+                    >
+                      {p.photos && p.photos[0] ? (
+                        <Image source={{ uri: p.photos[0] }} style={{ width: 56, height: 56, borderRadius: 8, marginRight: 10 }} />
+                      ) : null}
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: "#f8fafc", fontWeight: "700", fontSize: 14 }}>{p.title}</Text>
+                        <Text style={{ color: "#2dd4bf", fontWeight: "800", fontSize: 13, marginTop: 2 }}>{p.price ? (p.price + " ₽") : "Договорная"}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  )) : (
+                    <Text style={{ color: "#94a3b8", fontSize: 13, marginTop: 8 }}>Активных объявлений пока нет.</Text>
+                  )
+                ) : (
+                  <View>
+                    <View style={{ backgroundColor: "#111827", borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: "#1f2937" }}>
+                      <Text style={{ color: "#f8fafc", fontWeight: "700", fontSize: 14, marginBottom: 8 }}>Оставить отзыв</Text>
+                      <View style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
+                        {[1, 2, 3, 4, 5].map((st) => (
+                          <TouchableOpacity key={st} onPress={() => setRevStars(st)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: revStars >= st ? "#d97706" : "#1e293b" }}>
+                            <Text style={{ color: "#ffffff", fontWeight: "800" }}>{st} ★</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                      <TextInput value={revText} onChangeText={setRevText} placeholder="Напишите короткий отзыв о продавце..." placeholderTextColor="#64748b" style={{ backgroundColor: "#0b1220", color: "#f8fafc", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: "#334155", marginBottom: 8 }} />
+                      <TouchableOpacity
+                        onPress={() => {
+                          const txt = revText.trim();
+                          if (!txt) return;
+                          const item = { author: "Покупатель", rating: revStars, text: txt, date: new Date().toLocaleDateString("ru-RU") };
+                          setSellerReviews((prev) => ({ ...prev, [sKey]: [item, ...(prev[sKey] || [])] }));
+                          setRevText("");
+                        }}
+                        style={{ backgroundColor: "#0d9488", paddingVertical: 9, borderRadius: 8, alignItems: "center" }}
+                      >
+                        <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 13 }}>Отправить отзыв</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {revs.map((rv, idx) => (
+                      <View key={idx} style={{ backgroundColor: "#111827", borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: "#1f2937" }}>
+                        <Text style={{ color: "#fbbf24", fontWeight: "800", fontSize: 13 }}>{rv.rating} ★ • {rv.date}</Text>
+                        <Text style={{ color: "#e2e8f0", fontSize: 13, marginTop: 4 }}>{rv.text}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </ScrollView>
+            );
+          })()}
+        </View>
+      </Modal>
+
+</View>
         </TouchableOpacity>
       </Modal>
     </SafeAreaView>
