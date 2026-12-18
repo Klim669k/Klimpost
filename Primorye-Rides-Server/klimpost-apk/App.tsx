@@ -911,7 +911,7 @@ export default function App() {
             <TouchableOpacity onPress={() => setPicker({
               title: "Район / городской округ",
               items: Object.keys(DISTRICTS_MAP),
-              onPick: (d: string) => { setAddDist(d); setAddVil((ring[d] || [])[0] || d); }
+              onPick: (d: string) => { setAddDist(d); setAddVil((Array.isArray(DISTRICTS_MAP[d]) ? DISTRICTS_MAP[d] : [])[0] || d); }
             })} style={[st.selectBtn, { backgroundColor: C.card, borderColor: C.border }]}>
               <Text style={{ color: C.sub, fontSize: 11 }}>Район / город</Text>
               <Text style={{ color: C.text, fontWeight: "800", fontSize: 15 }}>{addDist}</Text>
@@ -1043,6 +1043,7 @@ export default function App() {
                 </View>
                 <Text style={{ color: "#D97706", fontSize: 12, fontWeight: "800", marginTop: 4 }}>
                   Активных объявлений: {posts.filter(p => !p.archived && String(p.phone || "").replace(/\D/g, "") === sItem.phone).length}
+                    <TouchableOpacity onPress={() => { const _sp = String((typeof sItem === "string" ? sItem : (sItem && sItem.phone)) || ""); const _fp = (posts || []).find((x: any) => String(x.phone || "").replace(/\D/g, "") === _sp.replace(/\D/g, "")); setSellerView({ name: String((_fp && _fp.author) || "Местный житель"), phone: _sp }); }} style={{ alignSelf: "flex-start", marginTop: 6, backgroundColor: "#1e293b", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}><Text style={{ color: "#2dd4bf", fontSize: 12, fontWeight: "700" }}>Открыть профиль</Text></TouchableOpacity>
                 </Text>
               </View>
             ))
@@ -1248,7 +1249,7 @@ export default function App() {
                     <TouchableOpacity onPress={() => setPicker({
                       title: "Выберите район / округ",
                       items: Object.keys(DISTRICTS_MAP),
-                      onPick: (d: string) => { setRegDist(d); setInCity((ring[d] || [])[0] || d); }
+                      onPick: (d: string) => { setRegDist(d); setInCity((Array.isArray(DISTRICTS_MAP[d]) ? DISTRICTS_MAP[d] : [])[0] || d); }
                     })} style={[st.selectBtn, { backgroundColor: C.bg, borderColor: C.border }]}>
                       <Text style={{ color: C.sub, fontSize: 11 }}>Район / городской округ</Text>
                       <Text style={{ color: C.text, fontWeight: "800", fontSize: 14 }}>{regDist}</Text>
@@ -1580,7 +1581,7 @@ export default function App() {
                     <Text style={{ color: C.green, fontWeight: "900", fontSize: 15 }}>Весь Приморский край</Text>
                   </TouchableOpacity>
                   {Object.keys(DISTRICTS_MAP)
-                    .filter(d => !locSearch.trim() || d.toLowerCase().includes(locSearch.trim().toLowerCase()) || (ring[d] || []).some((v: string) => v.toLowerCase().includes(locSearch.trim().toLowerCase())))
+                    .filter(d => !locSearch.trim() || d.toLowerCase().includes(locSearch.trim().toLowerCase()) || (Array.isArray(DISTRICTS_MAP[d]) ? DISTRICTS_MAP[d] : []).some((v: string) => v.toLowerCase().includes(locSearch.trim().toLowerCase())))
                     .map(d => (
                       <TouchableOpacity key={d} onPress={() => { setStepDist(d); setLocSearch(""); }} style={{ paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", justifyContent: "space-between" }}>
                         <Text style={{ color: C.text, fontWeight: "800", fontSize: 15 }}>{d}</Text>
