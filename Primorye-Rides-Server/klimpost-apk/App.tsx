@@ -1216,6 +1216,8 @@ export default function App() {
                         <View style={{ flex: 1, paddingRight: 8 }}>
                           <Text style={{ color: C.text, fontWeight: "900", fontSize: 15 }}>{p.title}</Text>
                           <Text style={{ color: C.green, fontWeight: "800", fontSize: 13, marginTop: 2 }}>{p.price} • 👁 {p.views || 1}</Text>
+              {p && p.photos && p.photos[0] ? <Image source={{ uri: p.photos[0] }} style={{ width: 54, height: 54, borderRadius: 10, marginTop: 6, marginBottom: 4 }} /> : null}
+              <TouchableOpacity onPress={() => { setActivePost(p); setSubView("detail"); }} style={{ alignSelf: "flex-start", backgroundColor: "#1e293b", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, marginTop: 4, marginBottom: 4 }}><Text style={{ color: "#2dd4bf", fontWeight: "800", fontSize: 12 }}>Открыть объявление</Text></TouchableOpacity>
                           <Text style={{ color: p.archived ? "#EF4444" : C.sub, fontSize: 11, marginTop: 2 }}>{p.archived ? "Устарело (в архиве)" : "Нажмите для управления"}</Text>
                         </View>
                         <Ionicons name="ellipsis-vertical" size={20} color={C.sub} />
