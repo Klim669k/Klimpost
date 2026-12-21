@@ -1,0 +1,122 @@
+name: Apply Final Klimpost Patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run patch script
+        run: |
+          cat << 'EOF' > fix_final.js
+          const fs = require("fs");
+          const seedEnhancer = `
+          function _makeSeedUniqueAndCategorized(p, idx) {
+            if (!p || !String(p.id || "").startsWith("seed")) return;
+            const v = String(p.village || "с. Михайловка").trim();
+            const routes = [
+              ["Уссурийск — Владивосток", 450, "Выезжаю утром в 07:30, 2 свободных места, багажник пустой."],
+              ["Михайловка — Уссурийск", 200, "Еду к 09:00, заберу от центра или по пути вдоль трассы."],
+              ["Черниговка — Спасск-Дальний", 250, "Спокойная езда без курения, возьму попутчика или передачу."],
+              ["Уссурийск — Артём (аэропорт)", 500, "Подвезу ко входу в терминал, помогу с чемоданами."],
+              ["Хороль — Уссурийск", 350, "Еду около 14:00, кондиционер работает, есть детское кресло."],
+              ["Сибирцево — Владивосток", 600, "Выезд по договорённости, без лишних заездов."]
+            ];
+            const t = String(p.title || "").toLowerCase();
+            if (/(попут|вод[иы]тел|пассажир|посыл|довезу|подвезу|—|-)/.test(t) || (idx % 9 === 0)) {
+              const r = routes[idx % routes.length];
+              p.cat = "rides";
+              p.sub = "Попутки и поездки";
+              p.title = r[0] + " (" + v + ")";
+              p.price = r[1];
+              p.desc = r[2] + " Выезд из: " + v + ".";
+              return;
+            }
+            if (/(запчаст|резин|шин|диск|акб|аккумулятор|мотор|двигател|акпп|стойк|бампер|фар)/.test(t)) {
+              p.cat = "autoparts";
+              p.sub = "Двигатель и трансмиссия";
+              p.desc = String(p.title) + ". Осмотр в " + v + ", отправлю фото и замеры.";
+              return;
+            }
+            const tails = [
+              "Находится в " + v + ", осмотр днём.",
+              "Самовывоз из " + v + ", подвезу по району.",
+              "Без посредников, район: " + v + ".",
+              "Актуально на сегодня, забирать в " + v + "."
+            ];
+            p.desc = String(p.desc || p.title || "").trim() + " " + tails[idx % tails.length];
+          }
+          `;
+          for (const f of ["server.js", "Primorye-Rides-Server/klimpost-cloud/server.js"]) {
+            if (!fs.existsSync(f)) continue;
+            let s = fs.readFileSync(f, "utf8");
+            if (!s.includes("function _makeSeedUniqueAndCategorized(")) {
+              s = seedEnhancer + "\n" + s;
+            }
+            s = s.replace(
+              "_syncSeedCat(p);",
+              '_syncSeedCat(p);\n        _makeSeedUniqueAndCategorized(p, typeof _i === "number" ? _i : (String(p.id || "").split("").reduce((a, ch) => a + ch.charCodeAt(0), 0)));'
+            );
+            fs.writeFileSync(f, s);
+          }
+          const appPath = "Primorye-Rides-Server/klimpost-apk/App.tsx";
+          let c = fs.readFileSync(appPath, "utf8");
+          const avatarSnippet = `(() => {
+            const av = (sPosts[0] && (sPosts[0].authorAvatar || sPosts[0].avatar)) || ((typeof user !== "undefined" && user && sPhone === "79188928069") ? (user as any).avatar : "") || "";
+            return av ? (
+              <TouchableOpacity onPress={() => setZoomPhoto(String(av))} style={{ marginBottom: 8, alignSelf: "flex-start" }}>
+                <Image source={{ uri: String(av) }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: "#2dd4bf" }} />
+              </TouchableOpacity>
+            ) : null;
+          })()`;
+          if (!c.includes("authorAvatar || sPosts[0].avatar")) {
+            c = c.replace(
+              '<Text style={{ color: "#f8fafc", fontSize: 20, fontWeight: "800" }}>{sName}</Text>',
+              "{" + avatarSnippet + '}\n                  <Text style={{ color: "#f8fafc", fontSize: 20, fontWeight: "800" }}>{sName}</Text>'
+            );
+          }
+          c = c.replace(
+            /\{addCat && addCat\.id === "rides" \? <TextInput value=\{rideDoc\}[\s\S]*?: null\}/,
+            ""
+          );
+          if (!c.includes('id: "autoparts", title: "Автозапчасти"')) {
+            c = c.replace(
+              /(\{[^\{\}]*"Рынок"[^\{\}]*\})/,
+              '$1,\n  { id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "🔧", color: "#0284C7", subs: ["Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] }'
+            );
+          }
+          c = c.replace(
+            /\["rides",\s*"market",\s*"services",\s*"realty",\s*"free"\]/g,
+            '["rides", "market", "autoparts", "services", "realty", "free"]'
+          );
+          c = c.replace(
+            /\["all",\s*"rides",\s*"market",\s*"services",\s*"realty",\s*"free"\]/g,
+            '["all", "rides", "market", "autoparts", "services", "realty", "free"]'
+          );
+          fs.writeFileSync(appPath, c);
+          console.log("PROFILE_AVATAR:", c.includes("authorAvatar || sPosts[0].avatar"));
+          console.log("SINGLE_PLATE_INPUT:", !c.includes("Авто / госномер или серия прав"));
+          console.log("HOME_AUTOPARTS:", c.includes("Двигатели, ходовая, кузов, шины и разбор"));
+          console.log("UNIQUE_SEEDS:", fs.readFileSync("server.js", "utf8").includes("_makeSeedUniqueAndCategorized"));
+          EOF
+          node fix_final.js
+          rm -f fix_final.js
+          node -c server.js
+          node -c Primorye-Rides-Server/klimpost-cloud/server.js
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "bot@klimpost.local"
+          git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
+          git diff --cached --quiet || git commit -m "Apply avatar zoom, Auto Parts home card, single plate field and unique seeds"
+          git push origin main
