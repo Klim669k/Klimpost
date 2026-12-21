@@ -1,3 +1,11 @@
+const _LOCAL_STREETS = [
+  "ул. Тургенева", "ул. Пушкина", "ул. Некрасова", "ул. Октябрьская",
+  "ул. Ленина", "ул. Калинина", "ул. Чичерина", "ул. Краснознамённая",
+  "ул. Комсомольская", "ул. Плеханова", "ул. Советская", "ул. Агеева",
+  "ул. Воровского", "ул. Горького", "ул. Суханова", "ул. Тимирязева",
+  "ул. Ленинградская", "ул. Владивостокское шоссе", "ул. Михайловское шоссе"
+];
+
 function _makePublicId(raw: string): string {
   const digits = String(raw || "").replace(/\D/g, "");
   if (!digits) return "KP-10000";
@@ -191,6 +199,7 @@ export default function App() {
   const [addrQuery, setAddrQuery] = useState<string>("");
   const [addrHints, setAddrHints] = useState<string[]>([]);
   const [regDistOpen, setRegDistOpen] = useState<boolean>(false);
+  const [zoomPhoto, setZoomPhoto] = useState<string>("");
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -942,7 +951,7 @@ export default function App() {
               <Text style={{ color: C.text, fontWeight: "800", fontSize: 15 }}>{addVil}</Text>
             </TouchableOpacity>
 
-            <TextInput value={addStreet} onChangeText={setAddStreet} placeholder="Улица и дом для точной метки на карте" placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, marginBottom: 10 }]} />
+            
             <TextInput value={addTitle} onChangeText={setAddTitle} placeholder="Заголовок объявления..." placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, marginBottom: 10 }]} />
 
             {addCat.id !== "free" && (
@@ -971,7 +980,16 @@ export default function App() {
           onChangeText={(txt) => {
             setAddrQuery(txt);
             const q = txt.trim();
-            if (q.length < 3) { setAddrHints([]); return; }
+            if (q.length < 2) { setAddrHints([]); return; }
+            const ql = q.toLowerCase();
+            const numMatch = q.match(/(\d+[а-яА-Яa-zA-Z\/\-]*)$/);
+            const houseTail = numMatch ? (" " + numMatch[1]) : "";
+            const wordPart = ql.replace(/\d+[а-яА-Яa-zA-Z\/\-]*$/, "").trim();
+            const localHits = _LOCAL_STREETS
+              .filter((st) => wordPart && st.toLowerCase().includes(wordPart))
+              .slice(0, 5)
+              .map((st) => st + houseTail);
+            if (localHits.length) setAddrHints(localHits);
             const city = String((typeof addVil !== "undefined" && addVil) || (typeof addDist !== "undefined" && addDist) || "Приморский край");
             const url = "https://" + ["nominatim", "openstreetmap", "org"].join(".") + "/search?format=jsonv2&limit=5&accept-language=ru&q=" + encodeURIComponent(city + ", " + q);
             fetch(url).then((r) => r.json()).then((arr) => {
@@ -1796,11 +1814,11 @@ export default function App() {
                       style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#111827", borderRadius: 12, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: "#1f2937" }}
                     >
                       {p.photos && p.photos[0] ? (
-                        <Image source={{ uri: p.photos[0] }} style={{ width: 56, height: 56, borderRadius: 8, marginRight: 10 }} />
+                        <TouchableOpacity onPress={(ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); setZoomPhoto(String(p.photos[0])); }}><Image source={{ uri: p.photos[0] }} style={{ width: 56, height: 56, borderRadius: 8, marginRight: 10 }} /></TouchableOpacity>
                       ) : null}
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: "#f8fafc", fontWeight: "700", fontSize: 14 }}>{p.title}</Text>
-                        <Text style={{ color: "#2dd4bf", fontWeight: "800", fontSize: 13, marginTop: 2 }}>{p.price ? (p.price + " ₽") : "Договорная"}</Text>
+                        <Text style={{ color: "#2dd4bf", fontWeight: "800", fontSize: 13, marginTop: 2 }}>{p.price ? (String(p.price).replace(/\s*₽+/g, "").trim() + " ₽") : "Договорная"}</Text>
                       </View>
                     </TouchableOpacity>
                   )) : (
@@ -1844,6 +1862,16 @@ export default function App() {
           })()}
         </View>
       </View>) : null}
+      {zoomPhoto ? (
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => setZoomPhoto("")}
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 100000, elevation: 1000, backgroundColor: "rgba(0,0,0,0.94)", justifyContent: "center", alignItems: "center", padding: 12 }}
+        >
+          <Image source={{ uri: zoomPhoto }} style={{ width: "100%", height: "80%", resizeMode: "contain" }} />
+          <Text style={{ color: "#e2e8f0", marginTop: 14, fontSize: 13, fontWeight: "700" }}>Нажмите в любом месте, чтобы закрыть</Text>
+        </TouchableOpacity>
+      ) : null}
     </SafeAreaView>
   );
 }
