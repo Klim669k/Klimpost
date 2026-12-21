@@ -202,6 +202,7 @@ export default function App() {
   const [addrHints, setAddrHints] = useState<string[]>([]);
   const [regDistOpen, setRegDistOpen] = useState<boolean>(false);
   const [zoomPhoto, setZoomPhoto] = useState<string>("");
+  const [pickedCoords, setPickedCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -726,7 +727,7 @@ export default function App() {
               </TouchableOpacity>
             </View>
           )}
-          <WebView ref={mapWebRef} onMessage={(e) => { try { const m = JSON.parse(e.nativeEvent.data); if (m.type === "openUrl" && m.url) { Linking.openURL(String(m.url)).catch(() => {}); return; } if (m.type === "pickedPointDone") { if (typeof setAddDesc === "function" && m.address) { setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + m.address).trim()); } setTab("add"); return; } if (m.type === "pickedPoint") { if (typeof setAddDesc === "function" && m.address) { setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + m.address).trim()); } Alert.alert("Точка выбрана", String(m.address || "")); return; } if (m.type === "goAuth") { setSubView("none"); setTab("cab"); return; } const pid = m.id || m.postId; if (pid) { const found = posts.find(x => String(x.id) === String(pid)); if (found) { openedFromMapRef.current = true; setActivePost(found); setSubView("detail"); } } } catch (err) {} }} source={{ uri: SERVER_URL + "/map" + (mapFilter ? ("?cat=" + encodeURIComponent(mapFilter.cat) + "&sub=" + encodeURIComponent(mapFilter.sub)) : "") + ((mapFilter as any)?.postId ? ("&id=" + encodeURIComponent(String((mapFilter as any)?.postId))) : "") + ((mapFilter as any)?.village || (mapFilter as any)?.focus ? ("&village=" + encodeURIComponent(String((mapFilter as any)?.village || (mapFilter as any)?.focus)) + "&focus=" + encodeURIComponent(String((mapFilter as any)?.focus || (mapFilter as any)?.village)) + ((mapFilter as any)?.pick ? "&pick=1" : "")) : "") }}
+          <WebView ref={mapWebRef} onMessage={(e) => { try { const m = JSON.parse(e.nativeEvent.data); if (m.type === "openUrl" && m.url) { Linking.openURL(String(m.url)).catch(() => {}); return; } if (m.type === "pickedPointDone") { if (m.lat && m.lon) setPickedCoords({ lat: Number(m.lat), lon: Number(m.lon) }); if (typeof setAddDesc === "function" && m.address) { setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + m.address).trim()); } setTab("add"); return; } if (m.type === "pickedPoint") { if (m.lat && m.lon) setPickedCoords({ lat: Number(m.lat), lon: Number(m.lon) }); if (typeof setAddDesc === "function" && m.address) { setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + m.address).trim()); } Alert.alert("Точка выбрана", String(m.address || "")); return; } if (m.type === "goAuth") { setSubView("none"); setTab("cab"); return; } const pid = m.id || m.postId; if (pid) { const found = posts.find(x => String(x.id) === String(pid)); if (found) { openedFromMapRef.current = true; setActivePost(found); setSubView("detail"); } } } catch (err) {} }} source={{ uri: SERVER_URL + "/map" + (mapFilter ? ("?cat=" + encodeURIComponent(mapFilter.cat) + "&sub=" + encodeURIComponent(mapFilter.sub)) : "") + ((mapFilter as any)?.postId ? ("&id=" + encodeURIComponent(String((mapFilter as any)?.postId))) : "") + ((mapFilter as any)?.village || (mapFilter as any)?.focus ? ("&village=" + encodeURIComponent(String((mapFilter as any)?.village || (mapFilter as any)?.focus)) + "&focus=" + encodeURIComponent(String((mapFilter as any)?.focus || (mapFilter as any)?.village)) + ((mapFilter as any)?.pick ? "&pick=1" : "")) : "") }}
             style={{ flex: 1 }}
             geolocationEnabled
             
@@ -1004,7 +1005,12 @@ export default function App() {
           style={{ backgroundColor: "#111827", color: "#f8fafc", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: "#334155" }}
         />
         {addrHints.map((h, i) => (
-          <TouchableOpacity key={i} onPress={() => { setAddrQuery(h); setAddrHints([]); if (typeof setAddDesc === "function") setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + h).trim()); }} style={{ backgroundColor: "#1e293b", padding: 9, borderRadius: 8, marginTop: 4 }}>
+          <TouchableOpacity key={i} onPress={() => { setAddrQuery(h); setAddrHints([]);
+  const _cCity = String((typeof addVil !== "undefined" && addVil) || (typeof addDist !== "undefined" && addDist) || "Уссурийск");
+  fetch("https://" + ["nominatim", "openstreetmap", "org"].join(".") + "/search?format=jsonv2&limit=1&accept-language=ru&q=" + encodeURIComponent(_cCity + ", " + h))
+    .then((r) => r.json())
+    .then((a) => { if (Array.isArray(a) && a[0] && a[0].lat && a[0].lon) setPickedCoords({ lat: Number(a[0].lat), lon: Number(a[0].lon) }); })
+    .catch(() => {}); if (typeof setAddDesc === "function") setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + h).trim()); }} style={{ backgroundColor: "#1e293b", padding: 9, borderRadius: 8, marginTop: 4 }}>
             <Text style={{ color: "#e2e8f0", fontSize: 13 }}>{h}</Text>
           </TouchableOpacity>
         ))}
@@ -1034,7 +1040,7 @@ export default function App() {
                 price: addCat.id === "free" ? "Бесплатно" : ((addPrice.trim() || "Договорная") + (/\d/.test(addPrice) ? " ₽" : "")),
                 desc: (addDesc.trim() + (addCat && addCat.id === "rides" && rideDoc.trim() ? ("\nАвто / права: " + rideDoc.trim()) : "")),
                 district: addDist,
-                village: addVil,
+                village: addVil, ...(pickedCoords ? { lat: pickedCoords.lat, lon: pickedCoords.lon, exactPin: true } : { exactPin: Boolean(pickedCoords) }),
                 street: addStreet.trim(),
       lat: pickCoords ? pickCoords.lat : undefined,
       lon: pickCoords ? pickCoords.lon : undefined,
