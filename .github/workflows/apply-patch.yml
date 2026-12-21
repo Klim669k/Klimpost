@@ -18,85 +18,97 @@ jobs:
           node-version: "20"
       - name: Run patch script
         run: |
-          cat << 'EOF' > fix_autoparts_and_avatars.js
+          cat << 'EOF' > fix_exact_house_coords.js
           const fs = require("fs");
-          const serverPatch = `
-          function _fixAutoPartsAndSeedAvatars(p, idx) {
-            if (!p || !String(p.id || "").startsWith("seed")) return;
-            const v = String(p.village || "с. Михайловка").trim();
-            const t = String(p.title || "").toLowerCase();
-            if (/дров/.test(t)) {
-              p.cat = "market";
-              p.sub = "Топливо и дрова";
-              return;
-            }
-            const partsCatalog = [
-              ["Двигатель и трансмиссия", "Контрактный двигатель 1NZ-FE 1.5 с навесным", 48000, "Привезён из Японии без пробега по РФ, компрессия ровная."],
-              ["Двигатель и трансмиссия", "АКПП U340E на Toyota Corolla / Fielder", 26000, "Снята с распила с небольшим пробегом, масло чистое."],
-              ["Ходовая часть и тормоза", "Стойки передние KYB пара на Subaru Forester", 9500, "Сухие, штоки без задиров, пыльники целые."],
-              ["Кузов и оптика", "Бампер передний и фары на Toyota Prius 30", 14500, "Крепления целые, цвет белый перламутр, без трещин."],
-              ["Электрика и электроника", "Генератор и стартер контрактные на Nissan X-Trail", 6800, "Проверены на стенде под нагрузкой, заряд стабильный."],
-              ["Шины и диски", "Комплект зимней резины 215/65 R16 на литье", 22000, "Остаток протектора около 80%, диски ровные без сварки."],
-              ["Салон и расходники", "Аккумулятор 65 Ач и комплект фильтров ТО", 5400, "Свежая дата выпуска, пусковой ток держит уверенно."],
-              ["Авто в разбор", "Toyota Mark II GX100 в разбор по запчастям", 1000, "Есть кузовщина, салон, редуктор и элементы подвески."]
-            ];
-            if (idx % 5 === 1 || /(запчаст|акб|аккумулятор|мотор|двигател|акпп|стойк|бампер|фар|(^|[^а-яё])(шин[аыуе]|диск[иаов]|резин[аыу]))/.test(t)) {
-              const item = partsCatalog[idx % partsCatalog.length];
-              p.cat = "autoparts";
-              p.sub = item[0];
-              p.title = item[1] + " (" + v + ")";
-              p.price = item[2];
-              p.desc = item[3] + " Осмотр: " + v + ".";
-            }
-            const avBase = "https://" + ["api", "dicebear", "com"].join(".") + "/9.x/avataaars/png?seed=";
-            const seedNames = ["ArtemPrim", "SergeyUss", "ElenaMih"];
-            if (!p.authorAvatar && idx % 3 === 0) {
-              p.authorAvatar = avBase + seedNames[idx % seedNames.length];
-            }
+
+          const srvGeocodeHelper = `
+          async function _geocodeExactAddress(post) {
+            try {
+              if (!post) return;
+              if (Number.isFinite(Number(post.lat)) && Number.isFinite(Number(post.lon)) && Number(post.lat) !== 0 && Number(post.lon) !== 0) {
+                post.lat = Number(post.lat);
+                post.lon = Number(post.lon);
+                post.exactPin = true;
+                return;
+              }
+              const desc = String(post.desc || "");
+              const m = desc.match(/Адрес на карте:\\s*([^\\n]+)/i);
+              const addr = String(post.address || (m ? m[1] : "")).trim();
+              if (!addr) return;
+              const city = String(post.village || "Уссурийск").trim();
+              const q = addr.toLowerCase().includes(city.toLowerCase().replace(/^(г\\.|с\\.|п\\.)\\s*/i, ""))
+                ? addr
+                : (city + ", " + addr);
+              const host = ["nominatim", "openstreetmap", "org"].join(".");
+              const url = "https://" + host + "/search?format=jsonv2&limit=1&accept-language=ru&q=" + encodeURIComponent(q);
+              const r = await fetch(url, { headers: { "User-Agent": "KlimpostApp/1.0" } });
+              const arr = await r.json();
+              if (Array.isArray(arr) && arr[0] && arr[0].lat && arr[0].lon) {
+                post.lat = Number(arr[0].lat);
+                post.lon = Number(arr[0].lon);
+                post.exactPin = true;
+              }
+            } catch (e) {}
           }
           `;
+
           for (const f of ["server.js", "Primorye-Rides-Server/klimpost-cloud/server.js"]) {
             if (!fs.existsSync(f)) continue;
             let s = fs.readFileSync(f, "utf8");
-            s = s.replace(/шин\|диск/g, "(^|[^а-яё])шин[аыуе]|(^|[^а-яё])диск[иаов]");
-            if (!s.includes("function _fixAutoPartsAndSeedAvatars(")) {
-              s = serverPatch + "\n" + s;
+            if (!s.includes("function _geocodeExactAddress(")) {
+              s = srvGeocodeHelper + "\n" + s;
             }
-            if (!s.includes("_fixAutoPartsAndSeedAvatars(p,")) {
-              s = s.replace(
-                "_makeSeedUniqueAndCategorized(p,",
-                '_fixAutoPartsAndSeedAvatars(p, typeof _i === "number" ? _i : (String(p.id || "").split("").reduce((a, ch) => a + ch.charCodeAt(0), 0)));\n        _makeSeedUniqueAndCategorized(p,'
-              );
-            }
+            s = s.replace(
+              "if (!m || !m.marker || !m.marker.setLatLng) return;",
+              "if (!m || !m.marker || !m.marker.setLatLng || m.exactPin) return;"
+            );
+            s = s.replace(
+              /(db\.posts\.unshift\(([^)]+)\);)/,
+              "await _geocodeExactAddress($2);\n        $1"
+            );
+            s = s.replace(
+              /lat:\s*Number\(([^)]+)\)/g,
+              "lat: Number($1)"
+            );
             fs.writeFileSync(f, s);
           }
+
           const appPath = "Primorye-Rides-Server/klimpost-apk/App.tsx";
           let c = fs.readFileSync(appPath, "utf8");
+          if (!c.includes("const [pickedCoords, setPickedCoords]")) {
+            c = c.replace(
+              "const [sellerView, setSellerView]",
+              "const [pickedCoords, setPickedCoords] = useState<{ lat: number; lon: number } | null>(null);\n  const [sellerView, setSellerView]"
+            );
+          }
           c = c.replace(
-            'subs: ["Двигатель и трансмиссия",',
-            'subs: ["Все", "Двигатель и трансмиссия",'
+            'if (m.type === "pickedPointDone") {',
+            'if (m.type === "pickedPointDone") { if (m.lat && m.lon) setPickedCoords({ lat: Number(m.lat), lon: Number(m.lon) });'
           );
           c = c.replace(
-            /cat\.id\s*===\s*"rides"\s*\?\s*"car"/g,
-            '(cat.id === "rides" || cat.id === "autoparts") ? "car"'
+            'if (m.type === "pickedPoint") {',
+            'if (m.type === "pickedPoint") { if (m.lat && m.lon) setPickedCoords({ lat: Number(m.lat), lon: Number(m.lon) });'
           );
           c = c.replace(
-            /c\.id\s*===\s*"rides"\s*\?\s*"car"/g,
-            '(c.id === "rides" || c.id === "autoparts") ? "car"'
+            /setAddrQuery\(h\);\s*setAddrHints\(\[\]\);/,
+            `setAddrQuery(h); setAddrHints([]);
+            const _cCity = String((typeof addVil !== "undefined" && addVil) || (typeof addDist !== "undefined" && addDist) || "Уссурийск");
+            fetch("https://" + ["nominatim", "openstreetmap", "org"].join(".") + "/search?format=jsonv2&limit=1&accept-language=ru&q=" + encodeURIComponent(_cCity + ", " + h))
+              .then((r) => r.json())
+              .then((a) => { if (Array.isArray(a) && a[0] && a[0].lat && a[0].lon) setPickedCoords({ lat: Number(a[0].lat), lon: Number(a[0].lon) }); })
+              .catch(() => {});`
           );
-          c = c.replace(
-            /id:\s*"autoparts"([^\n]*)\?\s*"\?"/,
-            'id: "autoparts"$1? "car"'
-          );
-          c = c.replace(
-            /"\?"(\s*\)\s*;?\s*\}?\s*<\/)/g,
-            '"car"$1'
-          );
-          c = c.replace(/:\s*"\?"/g, ': "car"');
+          if (!c.includes("exactPin: Boolean(pickedCoords)")) {
+            c = c.replace(
+              /(village:\s*addVil[^,\n}]*)/,
+              "$1, ...(pickedCoords ? { lat: pickedCoords.lat, lon: pickedCoords.lon, exactPin: true } : { exactPin: Boolean(pickedCoords) })"
+            );
+          }
           fs.writeFileSync(appPath, c);
+          console.log("EXACT_COORDS_PATCHED: true");
           EOF
-          node fix_autoparts_and_avatars.js
-          rm -f fix_autoparts_and_avatars.js
+          node fix_exact_house_coords.js
+          rm -f fix_exact_house_coords.js
           node -c server.js
           node -c Primorye-Rides-Server/klimpost-cloud/server.js
       - name: Commit and push changes
@@ -104,5 +116,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "bot@klimpost.local"
           git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
-          git diff --cached --quiet || git commit -m "Fix autoparts icon, add All sub, seed real car parts and sample avatars"
+          git diff --cached --quiet || git commit -m "Save exact house lat/lon from map picker and address autocomplete"
           git push origin main
