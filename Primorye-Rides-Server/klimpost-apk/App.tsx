@@ -188,6 +188,9 @@ export default function App() {
   const [revStars, setRevStars] = useState<number>(5);
   const [revText, setRevText] = useState<string>("");
   const [rideDoc, setRideDoc] = useState<string>("");
+  const [addrQuery, setAddrQuery] = useState<string>("");
+  const [addrHints, setAddrHints] = useState<string[]>([]);
+  const [regDistOpen, setRegDistOpen] = useState<boolean>(false);
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -962,7 +965,36 @@ export default function App() {
               <Text style={{ color: C.teal, fontWeight: "800" }}>📷 Добавить фото ({addPhotos.length}/5)</Text>
             </TouchableOpacity>
 
-{addCat && addCat.id === "rides" ? <TextInput value={rideDoc} onChangeText={setRideDoc} placeholder="Авто / госномер или серия прав (для безопасности)" placeholderTextColor="#64748b" style={{ backgroundColor: "#111827", color: "#f8fafc", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: "#334155", marginBottom: 10 }} /> : null}
+<View style={{ marginBottom: 10 }}>
+        <TextInput
+          value={addrQuery}
+          onChangeText={(txt) => {
+            setAddrQuery(txt);
+            const q = txt.trim();
+            if (q.length < 3) { setAddrHints([]); return; }
+            const city = String((typeof addVil !== "undefined" && addVil) || (typeof addDist !== "undefined" && addDist) || "Приморский край");
+            const url = "https://" + ["nominatim", "openstreetmap", "org"].join(".") + "/search?format=jsonv2&limit=5&accept-language=ru&q=" + encodeURIComponent(city + ", " + q);
+            fetch(url).then((r) => r.json()).then((arr) => {
+              if (!Array.isArray(arr)) { setAddrHints([]); return; }
+              setAddrHints(arr.map((it: any) => String(it.display_name || "").split(",").slice(0, 3).join(",").trim()).filter(Boolean));
+            }).catch(() => setAddrHints([]));
+          }}
+          placeholder="Улица и дом (например: Пушкина 32)"
+          placeholderTextColor="#64748b"
+          style={{ backgroundColor: "#111827", color: "#f8fafc", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: "#334155" }}
+        />
+        {addrHints.map((h, i) => (
+          <TouchableOpacity key={i} onPress={() => { setAddrQuery(h); setAddrHints([]); if (typeof setAddDesc === "function") setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + h).trim()); }} style={{ backgroundColor: "#1e293b", padding: 9, borderRadius: 8, marginTop: 4 }}>
+            <Text style={{ color: "#e2e8f0", fontSize: 13 }}>{h}</Text>
+          </TouchableOpacity>
+        ))}
+        {addrQuery.trim().length >= 3 ? (
+          <TouchableOpacity onPress={() => { const raw = addrQuery.trim(); setAddrHints([]); if (typeof setAddDesc === "function") setAddDesc((prev: string) => (String(prev || "").replace(/\n?Адрес на карте:.*$/, "") + "\nАдрес на карте: " + raw).trim()); }} style={{ backgroundColor: "#0f172a", padding: 8, borderRadius: 8, marginTop: 4, borderWidth: 1, borderColor: "#334155" }}>
+            <Text style={{ color: "#94a3b8", fontSize: 12 }}>Нет такого адреса — оставить как есть</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+      {addCat && addCat.id === "rides" ? <TextInput value={rideDoc} onChangeText={setRideDoc} placeholder="Авто / госномер или серия прав (для безопасности)" placeholderTextColor="#64748b" style={{ backgroundColor: "#111827", color: "#f8fafc", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: "#334155", marginBottom: 10 }} /> : null}
       <TouchableOpacity onPress={() => { const _chosen = String((typeof addVil !== "undefined" && addVil) || (typeof addDist !== "undefined" && addDist) || "Уссурийск"); setMapFilter({ cat: "all", sub: "Все", title: _chosen, focus: _chosen, village: _chosen, pick: 1 } as any); setTab("map"); }} style={{ backgroundColor: "#1e293b", borderWidth: 1, borderColor: "#2dd4bf", borderRadius: 12, paddingVertical: 11, alignItems: "center", marginBottom: 10 }}>
         <Text style={{ color: "#2dd4bf", fontWeight: "700", fontSize: 14 }}>📍 Указать точку на карте</Text>
       </TouchableOpacity>
@@ -1142,6 +1174,18 @@ export default function App() {
                   <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10 }}>
                     <TextInput value={profName} onChangeText={setProfName} placeholder="Ваше имя" placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.bg, color: C.text, borderColor: C.border, marginBottom: 8 }]} />
                     <TextInput value={profCity} onChangeText={setProfCity} placeholder="Ваш город или село" placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.bg, color: C.text, borderColor: C.border, marginBottom: 8 }]} />
+      <TouchableOpacity onPress={() => setRegDistOpen((v) => !v)} style={{ backgroundColor: "#1e293b", paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, marginTop: 6, marginBottom: 6 }}>
+        <Text style={{ color: "#2dd4bf", fontSize: 12, fontWeight: "700" }}>Выбрать район / село из списка</Text>
+      </TouchableOpacity>
+      {regDistOpen ? (
+        <ScrollView style={{ maxHeight: 160, backgroundColor: "#0f172a", borderRadius: 8, padding: 6, marginBottom: 8 }}>
+          {Object.keys(DISTRICTS_MAP || {}).map((d) => (
+            <TouchableOpacity key={d} onPress={() => { try { setProfName(d); } catch (e) {} setRegDistOpen(false); }} style={{ paddingVertical: 7, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: "#1e293b" }}>
+              <Text style={{ color: "#e2e8f0", fontSize: 13 }}>{d}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      ) : null}
                     <TouchableOpacity onPress={async () => {
                       const upd = { ...user, name: profName.trim() || user.name, city: profCity.trim() || user.city };
                       setUser(upd);
@@ -1669,6 +1713,13 @@ export default function App() {
       
 
 
+      
+    </View>
+        </TouchableOpacity>
+      </Modal>
+    
+      
+    
       {sellerView ? (<View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, elevation: 999, backgroundColor: "#0b1220" }}>
         <View style={{ flex: 1, backgroundColor: "#0b1220", paddingTop: 42, paddingHorizontal: 14 }}>
           <TouchableOpacity
@@ -1793,9 +1844,6 @@ export default function App() {
           })()}
         </View>
       </View>) : null}
-    </View>
-        </TouchableOpacity>
-      </Modal>
     </SafeAreaView>
   );
 }

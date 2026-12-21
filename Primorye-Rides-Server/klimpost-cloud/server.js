@@ -1,4 +1,17 @@
 
+function _syncSeedCat(p) {
+  if (!p || !String(p.id || "").startsWith("seed")) return;
+  const t = String(p.title || "").toLowerCase();
+  if (/(попутк|вод[иы]тел|пассажир|посыл|довезу|подвезу)/i.test(t)) { p.cat = "rides"; return; }
+  if (/(дом|квартир|комнат|дач|участ|коттедж|сдам|аренд)/i.test(t)) { p.cat = "realty"; return; }
+  if (/(запчаст|резин|шин|диск|акб|мотор|двигател|акпп|авто)/i.test(t)) { p.cat = "auto"; return; }
+  if (/(вспаш|мотоблок|покос|трактор|ремонт|сантех|электр|сварк|мастер|услуг)/i.test(t)) { p.cat = "services"; return; }
+  if (/(требует|ваканс|работ|подработ|грузчик)/i.test(t)) { p.cat = "jobs"; return; }
+  if (/(отдам|даром|бесплатно)/i.test(t)) { p.cat = "free"; return; }
+  p.cat = "market";
+}
+
+
 function _alignSeedFields(p) {
   if (!p || !String(p.id || "").startsWith("seed")) return;
   const rawTitle = String(p.title || "").trim();
@@ -382,6 +395,7 @@ const server = http.createServer(async (req, res) => {
     (db.posts || []).forEach((p) => {
       if (String(p.id || "").startsWith("seed")) {
         _alignSeedFields(p);
+        _syncSeedCat(p);
         const _tp = _pickTopicPhoto(p.title, _used);
         p.photos = _tp ? [_tp] : [];
       }
