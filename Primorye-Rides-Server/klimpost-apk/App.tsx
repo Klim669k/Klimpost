@@ -125,6 +125,7 @@ const BRIDGE_URL = "https://google.com";
 const CATS = [
   { id: "rides", title: "Попутчики и поездки", subTitle: "Водители, пассажиры и передача пос...", icon: "car", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Водитель (ищу пассажиров)", "Пассажир (ищу авто)", "Передача посылок"] },
   { id: "market", title: "Рынок", subTitle: "Дрова, уголь, сено, мёд, продукты и ст...", icon: "basket", color: "#D97706", bg: "#FEF3C7", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы", "Другое"] },
+  { id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "🔧", color: "#0284C7", subs: ["Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "services", title: "Услуги и техника", subTitle: "Спецтехника, грузовики, авторемонт и ...", icon: "construct", color: "#7C3AED", bg: "#EDE9FE", subs: ["Все", "Спецтехника и грузовики", "Ремонт и стройка", "Авторемонт и услуги"] },
   { id: "realty", title: "Недвижимость и земля", subTitle: "Дома, участки, дачи и аренда жилья", icon: "home", color: "#DC2626", bg: "#FEE2E2", subs: ["Все", "Дома и участки", "Квартиры (аренда/продажа)", "Гаражи и бани"] },
   { id: "free", title: "Отдам даром", subTitle: "Бесплатные вещи, животные и находки", icon: "gift", color: "#059669", bg: "#D1FAE5", subs: ["Все", "Отдам даром", "Возьму в дар"] }
@@ -1013,7 +1014,7 @@ export default function App() {
           </TouchableOpacity>
         ) : null}
       </View>
-      {addCat && addCat.id === "rides" ? <TextInput value={rideDoc} onChangeText={setRideDoc} placeholder="Авто / госномер или серия прав (для безопасности)" placeholderTextColor="#64748b" style={{ backgroundColor: "#111827", color: "#f8fafc", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: "#334155", marginBottom: 10 }} /> : null}
+      
       <TouchableOpacity onPress={() => { const _chosen = String((typeof addVil !== "undefined" && addVil) || (typeof addDist !== "undefined" && addDist) || "Уссурийск"); setMapFilter({ cat: "all", sub: "Все", title: _chosen, focus: _chosen, village: _chosen, pick: 1 } as any); setTab("map"); }} style={{ backgroundColor: "#1e293b", borderWidth: 1, borderColor: "#2dd4bf", borderRadius: 12, paddingVertical: 11, alignItems: "center", marginBottom: 10 }}>
         <Text style={{ color: "#2dd4bf", fontWeight: "700", fontSize: 14 }}>📍 Указать точку на карте</Text>
       </TouchableOpacity>
@@ -1771,6 +1772,14 @@ export default function App() {
             return (
               <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
                 <View style={{ backgroundColor: "#111827", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#1f2937", marginBottom: 12 }}>
+                  {(() => {
+  const av = (sPosts[0] && (sPosts[0].authorAvatar || sPosts[0].avatar)) || ((typeof user !== "undefined" && user && sPhone === "79188928069") ? (user as any).avatar : "") || "";
+  return av ? (
+    <TouchableOpacity onPress={() => setZoomPhoto(String(av))} style={{ marginBottom: 8, alignSelf: "flex-start" }}>
+      <Image source={{ uri: String(av) }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: "#2dd4bf" }} />
+    </TouchableOpacity>
+  ) : null;
+})()}
                   <Text style={{ color: "#f8fafc", fontSize: 20, fontWeight: "800" }}>{sName}</Text>
                   <Text style={{ color: "#64748b", fontSize: 12, fontWeight: "700", marginTop: 2 }}>ID: {sPublicId}</Text>
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>

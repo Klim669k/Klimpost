@@ -1,4 +1,41 @@
 
+function _makeSeedUniqueAndCategorized(p, idx) {
+  if (!p || !String(p.id || "").startsWith("seed")) return;
+  const v = String(p.village || "с. Михайловка").trim();
+  const routes = [
+    ["Уссурийск — Владивосток", 450, "Выезжаю утром в 07:30, 2 свободных места, багажник пустой."],
+    ["Михайловка — Уссурийск", 200, "Еду к 09:00, заберу от центра или по пути вдоль трассы."],
+    ["Черниговка — Спасск-Дальний", 250, "Спокойная езда без курения, возьму попутчика или передачу."],
+    ["Уссурийск — Артём (аэропорт)", 500, "Подвезу ко входу в терминал, помогу с чемоданами."],
+    ["Хороль — Уссурийск", 350, "Еду около 14:00, кондиционер работает, есть детское кресло."],
+    ["Сибирцево — Владивосток", 600, "Выезд по договорённости, без лишних заездов."]
+  ];
+  const t = String(p.title || "").toLowerCase();
+  if (/(попут|вод[иы]тел|пассажир|посыл|довезу|подвезу|—|-)/.test(t) || (idx % 9 === 0)) {
+    const r = routes[idx % routes.length];
+    p.cat = "rides";
+    p.sub = "Попутки и поездки";
+    p.title = r[0] + " (" + v + ")";
+    p.price = r[1];
+    p.desc = r[2] + " Выезд из: " + v + ".";
+    return;
+  }
+  if (/(запчаст|резин|шин|диск|акб|аккумулятор|мотор|двигател|акпп|стойк|бампер|фар)/.test(t)) {
+    p.cat = "autoparts";
+    p.sub = "Двигатель и трансмиссия";
+    p.desc = String(p.title) + ". Осмотр в " + v + ", отправлю фото и замеры.";
+    return;
+  }
+  const tails = [
+    "Находится в " + v + ", осмотр днём.",
+    "Самовывоз из " + v + ", подвезу по району.",
+    "Без посредников, район: " + v + ".",
+    "Актуально на сегодня, забирать в " + v + "."
+  ];
+  p.desc = String(p.desc || p.title || "").trim() + " " + tails[idx % tails.length];
+}
+
+
 function _syncSeedCat(p) {
   if (!p || !String(p.id || "").startsWith("seed")) return;
   const t = String(p.title || "").toLowerCase();
@@ -396,6 +433,7 @@ const server = http.createServer(async (req, res) => {
       if (String(p.id || "").startsWith("seed")) {
         _alignSeedFields(p);
         _syncSeedCat(p);
+        _makeSeedUniqueAndCategorized(p, typeof _i === "number" ? _i : (String(p.id || "").split("").reduce((a, ch) => a + ch.charCodeAt(0), 0)));
         const _tp = _pickTopicPhoto(p.title, _used);
         p.photos = _tp ? [_tp] : [];
       }
