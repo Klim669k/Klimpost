@@ -16,72 +16,108 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Apply UI insets, autoparts icon/desc, required plate and bright Super VIP
+      - name: Fix bottom insets, autoparts All/desc and real car parts on server
         run: |
-          cat << 'EOF' > polish_final_ui.js
+          cat << 'EOF' > fix_insets_and_autoparts.js
           const fs = require("fs");
+
+          // 1. Сервер: убираем дрова из запчастей и добавляем реальные объявления по всем 7 подразделам
+          const realPartsHelper = `
+          function _enforceRealAutoParts(posts) {
+            if (!Array.isArray(posts)) return;
+            const catalog = [
+              ["Двигатель и трансмиссия", "Контрактный двигатель 1NZ-FE 1.5 с навесным", 48000, "Привезён из Японии без пробега по РФ, компрессия ровная, документы ГТД."],
+              ["Двигатель и трансмиссия", "АКПП U340E на Toyota Corolla / Fielder", 26000, "Снята с распила с небольшим пробегом, масло чистое, без пинков."],
+              ["Ходовая часть и тормоза", "Стойки передние KYB пара на Subaru Forester", 9500, "Сухие, штоки без задиров, пыльники и отбойники целые."],
+              ["Кузов и оптика", "Бампер передний и фары на Toyota Prius 30", 14500, "Крепления все целые, цвет белый перламутр, без трещин."],
+              ["Электрика и электроника", "Генератор и стартер контрактные на Nissan X-Trail", 6800, "Проверены на стенде под нагрузкой, заряд стабильный 14.2В."],
+              ["Шины и диски", "Комплект зимней резины 215/65 R16 на литье", 22000, "Остаток протектора около 80%, диски ровные без сварки и правки."],
+              ["Салон и расходники", "Аккумулятор 65 Ач и комплект фильтров ТО", 5400, "Свежая дата выпуска, пусковой ток держит уверенно."],
+              ["Авто в разбор", "Toyota Mark II GX100 в разбор по запчастям", 1000, "Есть кузовщина, салон, редуктор, приводы и элементы подвески."]
+            ];
+            let partIdx = 0;
+            for (let i = 0; i < posts.length; i++) {
+              const p = posts[i];
+              if (!p || !String(p.id || "").startsWith("seed")) continue;
+              const t = String(p.title || "").toLowerCase();
+              const v = String(p.village || "г. Уссурийск").trim();
+              if (/дров/.test(t)) {
+                p.cat = "market";
+                p.sub = "Топливо и дрова";
+                continue;
+              }
+              if (p.cat === "autoparts" || i % 6 === 2) {
+                const it = catalog[partIdx % catalog.length];
+                partIdx++;
+                p.cat = "autoparts";
+                p.sub = it[0];
+                p.title = it[1] + " (" + v + ")";
+                p.price = it[2];
+                p.desc = it[3] + " Осмотр: " + v + ".";
+              }
+            }
+          }
+          `;
+
+          for (const f of ["server.js", "Primorye-Rides-Server/klimpost-cloud/server.js"]) {
+            if (!fs.existsSync(f)) continue;
+            let s = fs.readFileSync(f, "utf8");
+            s = s.replace(/шин\|диск/g, "(^|[^а-яё])шин[аыуе]|(^|[^а-яё])диск[иаов]");
+            if (!s.includes("function _enforceRealAutoParts(")) {
+              s = realPartsHelper + "\n" + s;
+            }
+            if (!s.includes("_enforceRealAutoParts(db.posts)")) {
+              s = s.replace(/(const\s+list\s*=\s*\(db\.posts\s*\|\|\s*\[\]\))/g, "_enforceRealAutoParts(db.posts);\n        $1");
+            }
+            fs.writeFileSync(f, s);
+          }
+
+          // 2. Приложение: пункт "Все" и подпись карточки "Автозапчасти" + отступы от системных кнопок Android
           const appPath = "Primorye-Rides-Server/klimpost-apk/App.tsx";
           let c = fs.readFileSync(appPath, "utf8");
 
-          // 1. Обязательный госномер в попутках (убираем "необязательно" и проверяем при отправке)
-          c = c.replace(/Госномер авто \(необязательно\)/g, "Госномер авто (обязательно для безопасности)");
-          if (!c.includes("Укажите госномер авто для безопасности пассажиров")) {
-            c = c.replace(
-              /(if\s*\(\s*!addTitle\.trim\(\)\s*\)\s*\{[^}]*\})/,
-              `$1\n    if (addCat && addCat.id === "rides" && !String(typeof carPlate !== "undefined" ? carPlate : (typeof addPlate !== "undefined" ? addPlate : "")).trim()) {\n      Alert.alert("Безопасность пассажиров", "Укажите госномер авто для безопасности пассажиров.");\n      return;\n    }`
-            );
-          }
-
-          // 2. Яркий золотой цвет у кнопки "Супер VIP" вместо тусклого
           c = c.replace(
-            /(color:\s*["']#[0-9a-fA-F]{6}["']([^>]*>Супер VIP \(приклеить вверх\)))/,
-            'color: "#fbbf24"$2'
+            /(id:\s*["']autoparts["'][\s\S]{0,260}?subs:\s*\[)(?!\s*["']Все["'])/,
+            '$1"Все", '
           );
           c = c.replace(
-            /(<Text[^>]*style=\{\{[^}]*)(color:\s*["'][^"']+["'])([^}]*\}\}>Супер VIP \(приклеить вверх\))/,
-            '$1color: "#fbbf24"$3'
+            /(id:\s*["']autoparts["'][\s\S]{0,180}?label:\s*["']Автозапчасти["'])/,
+            '$1, desc: "Двигатели, ходовая, кузов, шины и разбор", subtitle: "Двигатели, ходовая, кузов, шины и разбор"'
           );
 
-          // 3. Иконка и подпись для карточки "Автозапчасти" на главном экране
+          // Поднимаем нижнюю панель вкладок выше кнопок Android
           c = c.replace(
-            /id:\s*"autoparts",\s*label:\s*"Автозапчасти",\s*title:\s*"Автозапчасти",\s*desc:\s*"[^"]*",\s*icon:\s*"[^"]*"/,
-            'id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "build"'
+            /(<View[^>]*style=\{\{[^}]*flexDirection:\s*["']row["'][^}]*\}\}>\s*\{?\[?[\s\S]{0,400}?Лента[\s\S]{0,500}?Кабинет)/,
+            (m) => m.replace(/paddingBottom:\s*\d+/g, "paddingBottom: 34").replace(/height:\s*\d+/g, "height: 86")
           );
-          c = c.replace(/icon:\s*"car"/g, 'icon: "build"');
-
-          // 4. Нижние отступы от кнопок телефона: нижняя панель навигации и выезжающие шторки
-          c = c.replace(
-            /(Лента<\/Text>[\s\S]{0,600}Кабинет<\/Text>[\s\S]{0,180}<\/View>)/,
-            (m) => m.replace(/paddingBottom:\s*\d+/g, "paddingBottom: 24")
-          );
-          if (!c.includes("paddingBottom: 24")) {
+          if (!c.includes("paddingBottom: 34")) {
             c = c.replace(
               /(borderTopWidth:\s*1,\s*borderTopColor:\s*["'][^"']+["'])/,
-              "$1, paddingBottom: 24, marginBottom: 8"
+              "$1, paddingBottom: 34, paddingTop: 8"
             );
           }
+
+          // Добавляем пустой блок 96px внизу списков выбора района/села и шторки объявления
           c = c.replace(
-            /(Выберите город, район или село[\s\S]{0,600}<ScrollView[^>]*style=\{\{)/,
-            "$1 paddingBottom: 72,"
-          );
-          c = c.replace(
-            /(Выберите город, район или село[\s\S]{0,600}<FlatList[^>]*)/,
-            "$1 contentContainerStyle={{ paddingBottom: 72 }}"
+            /(Выберите город, район или село[\s\S]{0,1800}?)(<\/ScrollView>)/,
+            '$1<View style={{ height: 96 }} />$2'
           );
           c = c.replace(
             /(Удалить объявление<\/Text>\s*<\/TouchableOpacity>)/,
-            '$1<View style={{ height: 48 }} />'
+            '$1<View style={{ height: 72 }} />'
           );
 
           fs.writeFileSync(appPath, c);
-          console.log("FINAL_UI_POLISH_OK: true");
+          console.log("INSETS_AND_AUTOPARTS_OK: true");
           EOF
-          node polish_final_ui.js
-          rm -f polish_final_ui.js
+          node fix_insets_and_autoparts.js
+          rm -f fix_insets_and_autoparts.js
+          node -c server.js
+          node -c Primorye-Rides-Server/klimpost-cloud/server.js
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "bot@klimpost.local"
-          git add Primorye-Rides-Server/klimpost-apk/App.tsx
-          git diff --cached --quiet || git commit -m "Raise bottom tabs and modals above Android bar, require car plate, brighten Super VIP and fix autoparts icon"
+          git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
+          git diff --cached --quiet || git commit -m "Raise bottom tabs and district list above Android bar, add All to autoparts and enforce real car parts"
           git push origin main
