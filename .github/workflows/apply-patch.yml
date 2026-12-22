@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   patch:
@@ -16,137 +16,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Fix insets, autoparts card/subs/seed posts and map category filter
+      - name: Find exact syntax error in App.tsx
         run: |
-          cat << 'EOF' > fix_everything_clean.js
+          npm install --no-save @babel/parser
+          node -e '
           const fs = require("fs");
-
-          const srvBlock = `
-          function _seedAllAutoParts(posts) {
-            if (!Array.isArray(posts)) return;
-            const items = [
-              ["Двигатель и трансмиссия", "Контрактный двигатель 1NZ-FE 1.5 с навесным", 48000, "Привезён из Японии без пробега по РФ, компрессия ровная, ГТД."],
-              ["Двигатель и трансмиссия", "АКПП U340E на Toyota Corolla / Fielder", 26000, "Снята с распила с небольшим пробегом, масло чистое, без пинков."],
-              ["Ходовая часть и тормоза", "Стойки передние KYB пара на Subaru Forester", 9500, "Сухие, штоки без задиров, пыльники и отбойники целые."],
-              ["Ходовая часть и тормоза", "Приводы передние в сборе на Toyota Prius 20/30", 7500, "Оригинал контракт, гранаты не хрустят, пыльники целые."],
-              ["Кузов и оптика", "Бампер передний и фары на Toyota Prius 30", 14500, "Крепления целые, белый перламутр, без трещин и паек."],
-              ["Кузов и оптика", "Дверь пятая и стоп-сигналы на Nissan X-Trail T31", 16000, "В сборе со стеклом и дворником, без рыжиков."],
-              ["Электрика и электроника", "Генератор и стартер контрактные на Nissan X-Trail", 6800, "Проверены на стенде под нагрузкой, заряд стабильный 14.2В."],
-              ["Шины и диски", "Комплект зимней резины 215/65 R16 на литье", 22000, "Остаток протектора около 80%, диски ровные без сварки."],
-              ["Салон и расходники", "Аккумулятор 65 Ач и комплект фильтров ТО", 5400, "Свежая дата выпуска, пусковой ток держит уверенно."],
-              ["Авто в разбор", "Toyota Mark II GX100 в разбор по запчастям", 1000, "Есть кузовщина, салон, редуктор, приводы и подвеска."]
-            ];
-            let k = 0;
-            for (let i = 0; i < posts.length; i++) {
-              const p = posts[i];
-              if (!p || !String(p.id || "").startsWith("seed")) continue;
-              const t = String(p.title || "").toLowerCase();
-              const v = String(p.village || "г. Уссурийск").trim();
-              if (/дров/.test(t)) {
-                p.cat = "market";
-                p.sub = "Топливо и дрова";
-                continue;
-              }
-              if (p.cat === "autoparts" || i % 5 === 2) {
-                const it = items[k % items.length];
-                k++;
-                p.cat = "autoparts";
-                p.sub = it[0];
-                p.title = it[1] + " (" + v + ")";
-                p.price = it[2];
-                p.desc = it[3] + " Осмотр: " + v + ".";
-              }
+          const parser = require("@babel/parser");
+          const code = fs.readFileSync("Primorye-Rides-Server/klimpost-apk/App.tsx", "utf8");
+          try {
+            parser.parse(code, { sourceType: "module", plugins: ["jsx", "typescript"] });
+            console.log("NO_SYNTAX_ERROR");
+          } catch (e) {
+            console.log("ERROR_MSG:", e.message);
+            const line = e.loc && e.loc.line ? e.loc.line : 1;
+            const lines = code.split("\n");
+            for (let i = Math.max(0, line - 8); i < Math.min(lines.length, line + 6); i++) {
+              console.log((i + 1) + ": " + lines[i]);
             }
+            process.exit(1);
           }
-          `;
-
-          for (const f of ["server.js", "Primorye-Rides-Server/klimpost-cloud/server.js"]) {
-            if (!fs.existsSync(f)) continue;
-            let s = fs.readFileSync(f, "utf8");
-            if (!s.includes("function _seedAllAutoParts(")) {
-              s = srvBlock + "\n" + s;
-            }
-            if (!s.includes("_seedAllAutoParts(db.posts)")) {
-              s = s.replace(/(const\s+list\s*=\s*\(db\.posts\s*\|\|\s*\[\]\))/g, "_seedAllAutoParts(db.posts);\n        $1");
-            }
-            if (!s.includes("urlObj.searchParams.get('cat')")) {
-              s = s.replace(
-                "const vParam = urlObj.searchParams.get('v') || '';",
-                "const vParam = urlObj.searchParams.get('v') || '';\n        const cParam = urlObj.searchParams.get('cat') || '';"
-              );
-              s = s.replace(
-                "if (vParam && p.village !== vParam) return false;",
-                "if (vParam && p.village !== vParam) return false;\n          if (cParam && cParam !== 'all' && p.cat !== cParam) return false;"
-              );
-            }
-            fs.writeFileSync(f, s);
-          }
-
-          const appPath = "Primorye-Rides-Server/klimpost-apk/App.tsx";
-          let c = fs.readFileSync(appPath, "utf8");
-
-          const ridesIconMatch = c.match(/id:\s*["']rides["'][\s\S]{0,160}?icon:\s*["']([^"']+)["']/);
-          const carIcon = ridesIconMatch ? ridesIconMatch[1] : "car";
-          c = c.replace(
-            /(id:\s*["']autoparts["'][\s\S]{0,220}?icon:\s*)["'][^"']+["']/,
-            `$1"${carIcon}"`
-          );
-          if (!c.includes('subtitle: "Двигатели, ходовая, кузов, шины и разбор"')) {
-            c = c.replace(
-              /(id:\s*["']autoparts["'][\s\S]{0,220}?label:\s*["']Автозапчасти["'])/,
-              '$1, desc: "Двигатели, ходовая, кузов, шины и разбор", subtitle: "Двигатели, ходовая, кузов, шины и разбор", hint: "Двигатели, ходовая, кузов, шины и разбор"'
-            );
-          }
-          c = c.replace(
-            /(id:\s*["']autoparts["'][\s\S]{0,500}?subs:\s*\[)(?!\s*["']Все["'])/,
-            '$1"Все", '
-          );
-
-          c = c.replace(/paddingBottom:\s*10\b/g, "paddingBottom: 36");
-          c = c.replace(/paddingBottom:\s*12\b/g, "paddingBottom: 36");
-          c = c.replace(/paddingBottom:\s*16\b/g, "paddingBottom: 42");
-          c = c.replace(/paddingBottom:\s*20\b/g, "paddingBottom: 46");
-          if (!c.includes("/* BOTTOM_SAFE_PAD */")) {
-            c = c.replace(/(<\/ScrollView>)/g, '<View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}$1');
-            c = c.replace(/(<FlatList\b(?![^>]*ListFooterComponent))/g, '$1 ListFooterComponent={<View style={{ height: 96 }} />}');
-          }
-
-          if (!c.includes("const [mapCat, setMapCat]")) {
-            c = c.replace(
-              "const [sellerView, setSellerView]",
-              'const [mapCat, setMapCat] = useState<string>("");\n  const [sellerView, setSellerView]'
-            );
-          }
-          c = c.replace(
-            /(onPress=\{\(\)\s*=>\s*\{\s*)(setTab\(["']map["']\))/g,
-            '$1setMapCat(""); $2'
-          );
-          c = c.replace(
-            /(На карте<\/Text>[\s\S]{0,220}?onPress=\{\(\)\s*=>\s*\{)/,
-            '$1 setMapCat(selCat ? String(selCat.id || "") : ""); '
-          );
-          c = c.replace(
-            /(setTab\(["']map["']\)[\s\S]{0,160}?На карте)/,
-            (m) => m.replace('setMapCat("")', 'setMapCat(selCat ? String(selCat.id || "") : "")')
-          );
-          if (!c.includes("encodeURIComponent(mapCat")) {
-            c = c.replace(
-              /(\/map\?[^"'`]*)/g,
-              '$1&cat=${encodeURIComponent(mapCat || "")}'
-            );
-          }
-
-          fs.writeFileSync(appPath, c);
-          console.log("CLEAN_FIX_OK: true");
-          EOF
-          node fix_everything_clean.js
-          rm -f fix_everything_clean.js
-          node -c server.js
-          node -c Primorye-Rides-Server/klimpost-cloud/server.js
-      - name: Commit and push changes
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "bot@klimpost.local"
-          git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
-          git diff --cached --quiet || git commit -m "Raise lists and tabs above Android bar, fix autoparts card/All/seeds and filter map by category"
-          git push origin main
+          '
