@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Fix line 887 map URL syntax and verify App.tsx
+      - name: Clean broken cat interpolation and verify App.tsx
         run: |
           npm install --no-save @babel/parser
           node -e '
@@ -24,14 +24,9 @@ jobs:
           const parser = require("@babel/parser");
           const p = "Primorye-Rides-Server/klimpost-apk/App.tsx";
           let c = fs.readFileSync(p, "utf8");
-          c = c.replace(
-            /focus=&cat=\$\{encodeURIComponent\(mapCat \|\| ""\)\}"/g,
-            "focus=\" + encodeURIComponent(mapCat || \"\") + \"&cat=\" + encodeURIComponent(mapCat || \"\") + \""
-          );
-          c = c.replace(
-            /\/map\?([^"'\''`\n]+)&cat=\$\{encodeURIComponent\(mapCat \|\| ""\)\}"/g,
-            "/map?$1&cat=\" + encodeURIComponent(mapCat || \"\") + \""
-          );
+          c = c.split("&cat=${encodeURIComponent(mapCat || \"\")}").join("");
+          c = c.replace(/focus=" \+ encodeURIComponent\(mapCat \|\| ""\) \+ "&cat=" \+ encodeURIComponent\(mapCat \|\| ""\) \+ "/g, "focus=");
+          c = c.replace(/source=\{\{\s*uri:\s*SERVER_URL\s*\+\s*"\/map\?/g, "source={{ uri: SERVER_URL + \"/map?cat=\" + encodeURIComponent(mapCat || \"\") + \"&");
           fs.writeFileSync(p, c);
           parser.parse(c, { sourceType: "module", plugins: ["jsx", "typescript"] });
           console.log("SYNTAX_FIXED_AND_VERIFIED: true");
@@ -41,5 +36,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "bot@klimpost.local"
           git add Primorye-Rides-Server/klimpost-apk/App.tsx
-          git diff --cached --quiet || git commit -m "Fix syntax in map URL cat parameter on line 887"
+          git diff --cached --quiet || git commit -m "Fix broken map URL cat interpolation and verify syntax"
           git push origin main
