@@ -679,7 +679,7 @@ export default function App() {
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity onPress={() => { setMapFilter({ cat: selCat.id, sub: selSub, title: selSub !== "Все" ? (selCat.title + " • " + selSub) : selCat.title }); setSubView("none"); setTab("map"); }} style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: C.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: C.teal }}>
+                <TouchableOpacity onPress={() => { setMapCat(selCat ? String(selCat.id || "") : "");  setMapFilter({ cat: selCat.id, sub: selSub, title: selSub !== "Все" ? (selCat.title + " • " + selSub) : selCat.title }); setSubView("none"); setTab("map"); }} style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: C.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: C.teal }}>
                   <Ionicons name="location-outline" size={16} color={C.teal} />
                   <Text style={{ color: C.teal, fontSize: 13, fontWeight: "900" }}>На карте</Text>
                 </TouchableOpacity>
