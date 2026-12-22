@@ -61,7 +61,7 @@ const DISTRICTS_MAP: Record<string, Array<string>> = {
 const CATEGORIES = [
   { id: "all", label: "Все разделы", icon: "grid", color: "#10B981", subs: ["Все"] },
   { id: "rides", label: "Попутчики и поездки", icon: "build", color: "#0284C7", subs: ["Все", "Водитель (возьму попутчиков)", "Пассажир (нужно уехать)", "Передать посылку / груз"] },
-  { id: "autoparts", label: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", subtitle: "Двигатели, ходовая, кузов, шины и разбор", icon: "🔧", color: "#0284C7", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
+  { id: "autoparts", label: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", subtitle: "Двигатели, ходовая, кузов, шины и разбор", icon: "build", color: "#0284C7", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "market", label: "Рынок и хозяйство", icon: "basket", color: "#16A34A", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы"] },
   { id: "services", label: "Услуги и работа", icon: "construct", color: "#D97706", subs: ["Все", "Грузоперевозки и спецтехника", "Ремонт авто и выезд", "Подработка и разнорабочие", "Мастера и бытовые услуги"] },
   { id: "realty", label: "Недвижимость", icon: "home", color: "#7C3AED", subs: ["Все", "Дома и участки", "Аренда жилья", "Гаражи и базы"] },
@@ -125,7 +125,7 @@ const BRIDGE_URL = "https://google.com";
 const CATS = [
   { id: "rides", title: "Попутчики и поездки", subTitle: "Водители, пассажиры и передача пос...", icon: "build", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Водитель (ищу пассажиров)", "Пассажир (ищу авто)", "Передача посылок"] },
   { id: "market", title: "Рынок", subTitle: "Дрова, уголь, сено, мёд, продукты и ст...", icon: "basket", color: "#D97706", bg: "#FEF3C7", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы", "Другое"] },
-  { id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "build", color: "#0284C7", subs: ["Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
+  { id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "build", color: "#0284C7", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "services", title: "Услуги и техника", subTitle: "Спецтехника, грузовики, авторемонт и ...", icon: "construct", color: "#7C3AED", bg: "#EDE9FE", subs: ["Все", "Спецтехника и грузовики", "Ремонт и стройка", "Авторемонт и услуги"] },
   { id: "realty", title: "Недвижимость и земля", subTitle: "Дома, участки, дачи и аренда жилья", icon: "home", color: "#DC2626", bg: "#FEE2E2", subs: ["Все", "Дома и участки", "Квартиры (аренда/продажа)", "Гаражи и бани"] },
   { id: "free", title: "Отдам даром", subTitle: "Бесплатные вещи, животные и находки", icon: "gift", color: "#059669", bg: "#D1FAE5", subs: ["Все", "Отдам даром", "Возьму в дар"] }
@@ -205,6 +205,7 @@ export default function App() {
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [admPayPhone, setAdmPayPhone] = useState<string>("79188928069");
   const [admPaySum, setAdmPaySum] = useState<string>("500");
+  const [mapCat, setMapCat] = useState<string>("");
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -512,7 +513,7 @@ export default function App() {
       <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
 
       {/* ВЕРХНЯЯ ШАПКА 1-В-1 КАК НА ВАШЕМ СКРИНШОТЕ */}
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: (StatusBar.currentHeight || 30) + 8, paddingBottom: 10, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.border }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: (StatusBar.currentHeight || 30) + 8, paddingBottom: 36, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.border }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <TouchableOpacity onPress={() => setDrawerOpen(true)} style={{ padding: 2 }}>
             <Ionicons name="menu" size={26} color={C.text} />
@@ -628,7 +629,7 @@ export default function App() {
                     {p.photos.map((ph: string, idx: number) => (
                       <Image key={idx} source={{ uri: ph }} style={{ width: 132, height: 132, borderRadius: 10, marginRight: 6, backgroundColor: "#CBD5E1" }} resizeMode="cover" />
                     ))}
-                  </ScrollView>
+                  <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
                 )}
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                   <Text style={{ color: (p.highlight || p.vip) ? "#0F172A" : C.text, fontWeight: "900", fontSize: 16, flex: 1 }}>{p.title}</Text>
@@ -642,7 +643,7 @@ export default function App() {
             ))}
           </View>
           <View style={{ height: 90 }} />
-        </ScrollView>
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       )}
 
       {/* ЭКРАН ВЫБРАННОГО РАЗДЕЛА */}
@@ -705,7 +706,7 @@ export default function App() {
                       {p.photos.map((ph: string, idx: number) => (
                         <Image key={idx} source={{ uri: ph }} style={{ width: 132, height: 132, borderRadius: 10, marginRight: 6, backgroundColor: "#CBD5E1" }} resizeMode="cover" />
                       ))}
-                    </ScrollView>
+                    <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
                   )}
                   <Text style={{ color: C.text, fontWeight: "900", fontSize: 15 }}>{p.title}</Text>
                   <Text style={{ color: C.green, fontWeight: "900", fontSize: 16, marginVertical: 4 }}>{p.price}</Text>
@@ -715,7 +716,7 @@ export default function App() {
             </View>
           )}
           <View style={{ height: 90 }} />
-        </ScrollView>
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       )}
 
       {/* КАРТА ПРИМОРСКОГО КРАЯ С ФИЛЬТРОМ ПО РАЗДЕЛУ */}
@@ -820,7 +821,7 @@ export default function App() {
                         <Image source={{ uri: ph }} style={{ width: 62, height: 62, borderRadius: 8, marginRight: 6, borderWidth: 2, borderColor: photoIdx === i ? C.teal : "transparent" }} resizeMode="cover" />
                       </TouchableOpacity>
                     ))}
-                  </ScrollView>
+                  <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
                 )}
               </View>
             )}
@@ -883,7 +884,7 @@ export default function App() {
             <View style={{ borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: C.border, backgroundColor: C.bg }}>
               <View style={{ height: 150 }}>
                 <WebView
-                  source={{ uri: SERVER_URL + "/map?focus=" + encodeURIComponent(activePost.village + (activePost.street ? (", " + activePost.street) + (activePost ? ("&id=" + encodeURIComponent(String(activePost.id || "")) + "&village=" + encodeURIComponent(String(activePost.village || ""))) : "") : "")) }}
+                  source={{ uri: SERVER_URL + "/map?focus=&cat=${encodeURIComponent(mapCat || "")}" + encodeURIComponent(activePost.village + (activePost.street ? (", " + activePost.street) + (activePost ? ("&id=" + encodeURIComponent(String(activePost.id || "")) + "&village=" + encodeURIComponent(String(activePost.village || ""))) : "") : "")) }}
                   style={{ flex: 1 }}
                   scrollEnabled={false}
                 />
@@ -908,7 +909,7 @@ export default function App() {
             <Text style={{ color: C.sub, fontSize: 13 }}>Пожаловаться на объявление</Text>
           </TouchableOpacity>
           <View style={{ height: 90 }} />
-        </ScrollView>
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       )}
 
       {/* ПОДАТЬ ОБЪЯВЛЕНИЕ */}
@@ -1066,7 +1067,7 @@ export default function App() {
               </Text>
             </TouchableOpacity>
             <View style={{ height: 200 }} />
-          </ScrollView>
+          <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
         </KeyboardAvoidingView>
       )}
 
@@ -1092,7 +1093,7 @@ export default function App() {
             ))
           )}
           <View style={{ height: 90 }} />
-        </ScrollView>
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       )}
 
       {/* ПОДПИСКИ */}
@@ -1123,7 +1124,7 @@ export default function App() {
             ))
           )}
           <View style={{ height: 90 }} />
-        </ScrollView>
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       )}
 
       {/* ПРАВИЛА СЕРВИСА */}
@@ -1141,7 +1142,7 @@ export default function App() {
             </Text>
           </View>
           <View style={{ height: 90 }} />
-        </ScrollView>
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       )}
 
       {/* ЛИЧНЫЙ КАБИНЕТ 1-В-1 КАК НА ВАШЕМ СКРИНШОТЕ */}
@@ -1238,7 +1239,7 @@ export default function App() {
               <Text style={{ color: "#e2e8f0", fontSize: 13 }}>{d}</Text>
             </TouchableOpacity>
           ))}
-        </ScrollView>
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       ) : null}
                     <TouchableOpacity onPress={async () => {
                       const upd = { ...user, name: profName.trim() || user.name, city: profCity.trim() || user.city };
@@ -1439,7 +1440,7 @@ export default function App() {
               </View>
             )}
             <View style={{ height: 180 }} />
-          </ScrollView>
+          <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
         </KeyboardAvoidingView>
       )}
 
@@ -1483,7 +1484,7 @@ export default function App() {
             </View>
           )}
           <View style={{ height: 90 }} />
-        </ScrollView>
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       )}
 
       {/* НИЖНЯЯ ПАНЕЛЬ НА 4 ВКЛАДКИ 1-В-1 КАК НА ВАШЕМ СКРИНШОТЕ */}
@@ -1617,7 +1618,7 @@ export default function App() {
                 </View>
                 <Text style={{ color: C.green, fontWeight: "900", fontSize: 13 }}>Сменить</Text>
               </TouchableOpacity>
-            </ScrollView>
+            <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
           </View>
           <TouchableOpacity style={{ flex: 1 }} onPress={() => setDrawerOpen(false)} />
         </View>
@@ -1721,7 +1722,7 @@ export default function App() {
                     ))}
                 </View>
               )}
-            </ScrollView>
+            <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
           </View>
         </View>
       </Modal>
@@ -1737,7 +1738,7 @@ export default function App() {
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: "700" }}>{it}</Text>
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
           
       {topBanner && (
         <TouchableOpacity onPress={() => { const found = posts.find((x: any) => String(x.id) === String(topBanner.postId)); setTopBanner(null); if (found) { openedFromMapRef.current = true; setActivePost(found); setSubView("detail"); } }} style={{ position: "absolute", top: 42, left: 12, right: 12, zIndex: 999, backgroundColor: "#0f172a", borderWidth: 1, borderColor: "#0d9488", borderRadius: 12, padding: 12 }}>
@@ -1901,7 +1902,7 @@ export default function App() {
                     ))}
                   </View>
                 )}
-              </ScrollView>
+              <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
             );
           })()}
         </View>
