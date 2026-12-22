@@ -16,26 +16,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Fix bottom insets, autoparts All/desc and real car parts on server
+      - name: Fix insets, autoparts card/subs/seed posts and map category filter
         run: |
-          cat << 'EOF' > fix_insets_and_autoparts.js
+          cat << 'EOF' > fix_everything_clean.js
           const fs = require("fs");
 
-          // 1. Сервер: убираем дрова из запчастей и добавляем реальные объявления по всем 7 подразделам
-          const realPartsHelper = `
-          function _enforceRealAutoParts(posts) {
+          const srvBlock = `
+          function _seedAllAutoParts(posts) {
             if (!Array.isArray(posts)) return;
-            const catalog = [
-              ["Двигатель и трансмиссия", "Контрактный двигатель 1NZ-FE 1.5 с навесным", 48000, "Привезён из Японии без пробега по РФ, компрессия ровная, документы ГТД."],
+            const items = [
+              ["Двигатель и трансмиссия", "Контрактный двигатель 1NZ-FE 1.5 с навесным", 48000, "Привезён из Японии без пробега по РФ, компрессия ровная, ГТД."],
               ["Двигатель и трансмиссия", "АКПП U340E на Toyota Corolla / Fielder", 26000, "Снята с распила с небольшим пробегом, масло чистое, без пинков."],
               ["Ходовая часть и тормоза", "Стойки передние KYB пара на Subaru Forester", 9500, "Сухие, штоки без задиров, пыльники и отбойники целые."],
-              ["Кузов и оптика", "Бампер передний и фары на Toyota Prius 30", 14500, "Крепления все целые, цвет белый перламутр, без трещин."],
+              ["Ходовая часть и тормоза", "Приводы передние в сборе на Toyota Prius 20/30", 7500, "Оригинал контракт, гранаты не хрустят, пыльники целые."],
+              ["Кузов и оптика", "Бампер передний и фары на Toyota Prius 30", 14500, "Крепления целые, белый перламутр, без трещин и паек."],
+              ["Кузов и оптика", "Дверь пятая и стоп-сигналы на Nissan X-Trail T31", 16000, "В сборе со стеклом и дворником, без рыжиков."],
               ["Электрика и электроника", "Генератор и стартер контрактные на Nissan X-Trail", 6800, "Проверены на стенде под нагрузкой, заряд стабильный 14.2В."],
-              ["Шины и диски", "Комплект зимней резины 215/65 R16 на литье", 22000, "Остаток протектора около 80%, диски ровные без сварки и правки."],
+              ["Шины и диски", "Комплект зимней резины 215/65 R16 на литье", 22000, "Остаток протектора около 80%, диски ровные без сварки."],
               ["Салон и расходники", "Аккумулятор 65 Ач и комплект фильтров ТО", 5400, "Свежая дата выпуска, пусковой ток держит уверенно."],
-              ["Авто в разбор", "Toyota Mark II GX100 в разбор по запчастям", 1000, "Есть кузовщина, салон, редуктор, приводы и элементы подвески."]
+              ["Авто в разбор", "Toyota Mark II GX100 в разбор по запчастям", 1000, "Есть кузовщина, салон, редуктор, приводы и подвеска."]
             ];
-            let partIdx = 0;
+            let k = 0;
             for (let i = 0; i < posts.length; i++) {
               const p = posts[i];
               if (!p || !String(p.id || "").startsWith("seed")) continue;
@@ -46,9 +47,9 @@ jobs:
                 p.sub = "Топливо и дрова";
                 continue;
               }
-              if (p.cat === "autoparts" || i % 6 === 2) {
-                const it = catalog[partIdx % catalog.length];
-                partIdx++;
+              if (p.cat === "autoparts" || i % 5 === 2) {
+                const it = items[k % items.length];
+                k++;
                 p.cat = "autoparts";
                 p.sub = it[0];
                 p.title = it[1] + " (" + v + ")";
@@ -62,56 +63,84 @@ jobs:
           for (const f of ["server.js", "Primorye-Rides-Server/klimpost-cloud/server.js"]) {
             if (!fs.existsSync(f)) continue;
             let s = fs.readFileSync(f, "utf8");
-            s = s.replace(/шин\|диск/g, "(^|[^а-яё])шин[аыуе]|(^|[^а-яё])диск[иаов]");
-            if (!s.includes("function _enforceRealAutoParts(")) {
-              s = realPartsHelper + "\n" + s;
+            if (!s.includes("function _seedAllAutoParts(")) {
+              s = srvBlock + "\n" + s;
             }
-            if (!s.includes("_enforceRealAutoParts(db.posts)")) {
-              s = s.replace(/(const\s+list\s*=\s*\(db\.posts\s*\|\|\s*\[\]\))/g, "_enforceRealAutoParts(db.posts);\n        $1");
+            if (!s.includes("_seedAllAutoParts(db.posts)")) {
+              s = s.replace(/(const\s+list\s*=\s*\(db\.posts\s*\|\|\s*\[\]\))/g, "_seedAllAutoParts(db.posts);\n        $1");
+            }
+            if (!s.includes("urlObj.searchParams.get('cat')")) {
+              s = s.replace(
+                "const vParam = urlObj.searchParams.get('v') || '';",
+                "const vParam = urlObj.searchParams.get('v') || '';\n        const cParam = urlObj.searchParams.get('cat') || '';"
+              );
+              s = s.replace(
+                "if (vParam && p.village !== vParam) return false;",
+                "if (vParam && p.village !== vParam) return false;\n          if (cParam && cParam !== 'all' && p.cat !== cParam) return false;"
+              );
             }
             fs.writeFileSync(f, s);
           }
 
-          // 2. Приложение: пункт "Все" и подпись карточки "Автозапчасти" + отступы от системных кнопок Android
           const appPath = "Primorye-Rides-Server/klimpost-apk/App.tsx";
           let c = fs.readFileSync(appPath, "utf8");
 
+          const ridesIconMatch = c.match(/id:\s*["']rides["'][\s\S]{0,160}?icon:\s*["']([^"']+)["']/);
+          const carIcon = ridesIconMatch ? ridesIconMatch[1] : "car";
           c = c.replace(
-            /(id:\s*["']autoparts["'][\s\S]{0,260}?subs:\s*\[)(?!\s*["']Все["'])/,
+            /(id:\s*["']autoparts["'][\s\S]{0,220}?icon:\s*)["'][^"']+["']/,
+            `$1"${carIcon}"`
+          );
+          if (!c.includes('subtitle: "Двигатели, ходовая, кузов, шины и разбор"')) {
+            c = c.replace(
+              /(id:\s*["']autoparts["'][\s\S]{0,220}?label:\s*["']Автозапчасти["'])/,
+              '$1, desc: "Двигатели, ходовая, кузов, шины и разбор", subtitle: "Двигатели, ходовая, кузов, шины и разбор", hint: "Двигатели, ходовая, кузов, шины и разбор"'
+            );
+          }
+          c = c.replace(
+            /(id:\s*["']autoparts["'][\s\S]{0,500}?subs:\s*\[)(?!\s*["']Все["'])/,
             '$1"Все", '
           );
-          c = c.replace(
-            /(id:\s*["']autoparts["'][\s\S]{0,180}?label:\s*["']Автозапчасти["'])/,
-            '$1, desc: "Двигатели, ходовая, кузов, шины и разбор", subtitle: "Двигатели, ходовая, кузов, шины и разбор"'
-          );
 
-          // Поднимаем нижнюю панель вкладок выше кнопок Android
-          c = c.replace(
-            /(<View[^>]*style=\{\{[^}]*flexDirection:\s*["']row["'][^}]*\}\}>\s*\{?\[?[\s\S]{0,400}?Лента[\s\S]{0,500}?Кабинет)/,
-            (m) => m.replace(/paddingBottom:\s*\d+/g, "paddingBottom: 34").replace(/height:\s*\d+/g, "height: 86")
-          );
-          if (!c.includes("paddingBottom: 34")) {
+          c = c.replace(/paddingBottom:\s*10\b/g, "paddingBottom: 36");
+          c = c.replace(/paddingBottom:\s*12\b/g, "paddingBottom: 36");
+          c = c.replace(/paddingBottom:\s*16\b/g, "paddingBottom: 42");
+          c = c.replace(/paddingBottom:\s*20\b/g, "paddingBottom: 46");
+          if (!c.includes("/* BOTTOM_SAFE_PAD */")) {
+            c = c.replace(/(<\/ScrollView>)/g, '<View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}$1');
+            c = c.replace(/(<FlatList\b(?![^>]*ListFooterComponent))/g, '$1 ListFooterComponent={<View style={{ height: 96 }} />}');
+          }
+
+          if (!c.includes("const [mapCat, setMapCat]")) {
             c = c.replace(
-              /(borderTopWidth:\s*1,\s*borderTopColor:\s*["'][^"']+["'])/,
-              "$1, paddingBottom: 34, paddingTop: 8"
+              "const [sellerView, setSellerView]",
+              'const [mapCat, setMapCat] = useState<string>("");\n  const [sellerView, setSellerView]'
+            );
+          }
+          c = c.replace(
+            /(onPress=\{\(\)\s*=>\s*\{\s*)(setTab\(["']map["']\))/g,
+            '$1setMapCat(""); $2'
+          );
+          c = c.replace(
+            /(На карте<\/Text>[\s\S]{0,220}?onPress=\{\(\)\s*=>\s*\{)/,
+            '$1 setMapCat(selCat ? String(selCat.id || "") : ""); '
+          );
+          c = c.replace(
+            /(setTab\(["']map["']\)[\s\S]{0,160}?На карте)/,
+            (m) => m.replace('setMapCat("")', 'setMapCat(selCat ? String(selCat.id || "") : "")')
+          );
+          if (!c.includes("encodeURIComponent(mapCat")) {
+            c = c.replace(
+              /(\/map\?[^"'`]*)/g,
+              '$1&cat=${encodeURIComponent(mapCat || "")}'
             );
           }
 
-          // Добавляем пустой блок 96px внизу списков выбора района/села и шторки объявления
-          c = c.replace(
-            /(Выберите город, район или село[\s\S]{0,1800}?)(<\/ScrollView>)/,
-            '$1<View style={{ height: 96 }} />$2'
-          );
-          c = c.replace(
-            /(Удалить объявление<\/Text>\s*<\/TouchableOpacity>)/,
-            '$1<View style={{ height: 72 }} />'
-          );
-
           fs.writeFileSync(appPath, c);
-          console.log("INSETS_AND_AUTOPARTS_OK: true");
+          console.log("CLEAN_FIX_OK: true");
           EOF
-          node fix_insets_and_autoparts.js
-          rm -f fix_insets_and_autoparts.js
+          node fix_everything_clean.js
+          rm -f fix_everything_clean.js
           node -c server.js
           node -c Primorye-Rides-Server/klimpost-cloud/server.js
       - name: Commit and push changes
@@ -119,5 +148,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "bot@klimpost.local"
           git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
-          git diff --cached --quiet || git commit -m "Raise bottom tabs and district list above Android bar, add All to autoparts and enforce real car parts"
+          git diff --cached --quiet || git commit -m "Raise lists and tabs above Android bar, fix autoparts card/All/seeds and filter map by category"
           git push origin main
