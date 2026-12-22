@@ -60,7 +60,7 @@ const DISTRICTS_MAP: Record<string, Array<string>> = {
 
 const CATEGORIES = [
   { id: "all", label: "Все разделы", icon: "grid", color: "#10B981", subs: ["Все"] },
-  { id: "rides", label: "Попутчики и поездки", icon: "car", color: "#0284C7", subs: ["Все", "Водитель (возьму попутчиков)", "Пассажир (нужно уехать)", "Передать посылку / груз"] },
+  { id: "rides", label: "Попутчики и поездки", icon: "build", color: "#0284C7", subs: ["Все", "Водитель (возьму попутчиков)", "Пассажир (нужно уехать)", "Передать посылку / груз"] },
   { id: "autoparts", label: "Автозапчасти", icon: "🔧", color: "#0284C7", subs: ["Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "market", label: "Рынок и хозяйство", icon: "basket", color: "#16A34A", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы"] },
   { id: "services", label: "Услуги и работа", icon: "construct", color: "#D97706", subs: ["Все", "Грузоперевозки и спецтехника", "Ремонт авто и выезд", "Подработка и разнорабочие", "Мастера и бытовые услуги"] },
@@ -123,9 +123,9 @@ const ADMIN_PHONE = "79188928069";
 const BRIDGE_URL = "https://google.com";
 
 const CATS = [
-  { id: "rides", title: "Попутчики и поездки", subTitle: "Водители, пассажиры и передача пос...", icon: "car", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Водитель (ищу пассажиров)", "Пассажир (ищу авто)", "Передача посылок"] },
+  { id: "rides", title: "Попутчики и поездки", subTitle: "Водители, пассажиры и передача пос...", icon: "build", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Водитель (ищу пассажиров)", "Пассажир (ищу авто)", "Передача посылок"] },
   { id: "market", title: "Рынок", subTitle: "Дрова, уголь, сено, мёд, продукты и ст...", icon: "basket", color: "#D97706", bg: "#FEF3C7", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы", "Другое"] },
-  { id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "🔧", color: "#0284C7", subs: ["Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
+  { id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "build", color: "#0284C7", subs: ["Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "services", title: "Услуги и техника", subTitle: "Спецтехника, грузовики, авторемонт и ...", icon: "construct", color: "#7C3AED", bg: "#EDE9FE", subs: ["Все", "Спецтехника и грузовики", "Ремонт и стройка", "Авторемонт и услуги"] },
   { id: "realty", title: "Недвижимость и земля", subTitle: "Дома, участки, дачи и аренда жилья", icon: "home", color: "#DC2626", bg: "#FEE2E2", subs: ["Все", "Дома и участки", "Квартиры (аренда/продажа)", "Гаражи и бани"] },
   { id: "free", title: "Отдам даром", subTitle: "Бесплатные вещи, животные и находки", icon: "gift", color: "#059669", bg: "#D1FAE5", subs: ["Все", "Отдам даром", "Возьму в дар"] }
@@ -964,7 +964,7 @@ export default function App() {
             )}
 
             {addCat.id === "rides" && (
-              <TextInput value={addCar} onChangeText={setAddCar} placeholder="Госномер авто (необязательно)" placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, marginBottom: 10 }]} />
+              <TextInput value={addCar} onChangeText={setAddCar} placeholder="Госномер авто (обязательно для безопасности)" placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, marginBottom: 10 }]} />
             )}
 
             <TextInput value={addDesc} onChangeText={setAddDesc} placeholder="Подробное описание..." multiline placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, minHeight: 85, marginBottom: 10 }]} />
@@ -1661,7 +1661,7 @@ export default function App() {
 
             <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Супер VIP (приклеить вверх) • 150 ₽» и списать 150 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "vip");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="ribbon-outline" size={20} color="#0F766E" />
-              <Text style={{ color: "#0F766E", fontSize: 15, fontWeight: "800" }}>Супер VIP (приклеить вверх) • 150 ₽</Text>
+              <Text style={{ color: "#fbbf24", fontSize: 15, fontWeight: "800" }}>Супер VIP (приклеить вверх) • 150 ₽</Text>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => {
@@ -1673,7 +1673,7 @@ export default function App() {
             }} style={{ paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="trash-outline" size={20} color="#EF4444" />
               <Text style={{ color: "#EF4444", fontSize: 15, fontWeight: "700" }}>Удалить объявление</Text>
-            </TouchableOpacity>
+            </TouchableOpacity><View style={{ height: 48 }} />
           </View>
         </TouchableOpacity>
       </Modal>
