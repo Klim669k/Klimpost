@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Fix exact house pin, house numbers zoom, autoparts subtitle/posts and map category
+      - name: Apply final UI, autoparts gear icon, exact house pin and map category filter
         run: |
           npm install --no-save @babel/parser
           cat << 'EOF' > fix_all_remaining.js
@@ -80,10 +80,6 @@ jobs:
               /const\s+lon\s*=\s*Number\(d\.lon\)\s*\|\|\s*coords\.lon;/g,
               "const lon = (Number.isFinite(Number(d.lon)) && Number(d.lon) !== 0) ? Number(d.lon) : coords.lon;"
             );
-            s = s.replace(
-              /const q = addr\.toLowerCase\(\)\.includes\(city\.toLowerCase\(\)\.replace\(\/\^\(г\\.\|с\\.\|п\\.\)\\s\*\/i, ""\)\)\s*\?\s*addr\s*:\s*\(city \+ ", " \+ addr\);/,
-              'const dist = String(post.district || "").trim();\n              const q = (addr.toLowerCase().includes(city.toLowerCase().replace(/^(г\\.|с\\.|п\\.)\\s*/i, "")) ? addr : (city + ", " + addr)) + (dist ? (", " + dist) : "") + ", Приморский край";'
-            );
             s = s.replace(/getZoom\(\)\s*<\s*17/g, "getZoom() < 16");
             s = s.replace(/getZoom\(\)\s*>=\s*17/g, "getZoom() >= 16");
             s = s.replace(/setView\(\[target\.lat,\s*target\.lon\],\s*16\)/g, "setView([target.lat, target.lon], 17)");
@@ -93,6 +89,10 @@ jobs:
           const appPath = "Primorye-Rides-Server/klimpost-apk/App.tsx";
           let c = fs.readFileSync(appPath, "utf8");
 
+          c = c.replace(
+            /(id:\s*["']autoparts["'][\s\S]{0,220}?icon:\s*)["'][^"']+["']/,
+            '$1"settings"'
+          );
           const marketObjMatch = c.match(/\{[^{}]*id:\s*["']market["'][^{}]*\}/);
           if (marketObjMatch) {
             const mKeys = marketObjMatch[0].match(/([a-zA-Z0-9_]+)\s*:\s*["'][^"']*Дрова[^"']*["']/);
@@ -109,12 +109,10 @@ jobs:
             /if\s*\(\s*m\.lat\s*&&\s*m\.lon\s*\)\s*setPickedCoords\(\{\s*lat:\s*Number\(m\.lat\),\s*lon:\s*Number\(m\.lon\)\s*\}\);/g,
             "if (m.lat && (m.lon || m.lng)) setPickedCoords({ lat: Number(m.lat), lon: Number(m.lon || m.lng) });"
           );
-
           c = c.replace(
             /encodeURIComponent\(_cCity \+ ", " \+ h\)/g,
             'encodeURIComponent(_cCity + ", " + h + (addDist ? (", " + addDist) : "") + ", Приморский край")'
           );
-
           if (!c.includes("street: addrQuery.trim()")) {
             c = c.replace(
               /(JSON\.stringify\(\{[\s\S]{0,450}?village:\s*addVil[^,\n}]*)/,
@@ -132,7 +130,7 @@ jobs:
 
           fs.writeFileSync(appPath, c);
           parser.parse(c, { sourceType: "module", plugins: ["jsx", "typescript"] });
-          console.log("ALL_REMAINING_FIXED_AND_VERIFIED: true");
+          console.log("NEW_FORK_PATCH_AND_AST_OK: true");
           EOF
           node fix_all_remaining.js
           rm -f fix_all_remaining.js
@@ -143,5 +141,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "bot@klimpost.local"
           git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
-          git diff --cached --quiet || git commit -m "Keep exact house lat/lon on post create, show house numbers at zoom 16, populate autoparts and pass selCat to map"
+          git diff --cached --quiet || git commit -m "Use settings icon for autoparts, keep exact house coords, populate autoparts and filter map by category"
           git push origin main
