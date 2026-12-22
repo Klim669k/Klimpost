@@ -203,6 +203,8 @@ export default function App() {
   const [regDistOpen, setRegDistOpen] = useState<boolean>(false);
   const [zoomPhoto, setZoomPhoto] = useState<string>("");
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [admPayPhone, setAdmPayPhone] = useState<string>("79188928069");
+  const [admPaySum, setAdmPaySum] = useState<string>("500");
   const [sellerView, setSellerView] = useState<{ name: string; phone: string } | null>(null);
   const [subscribedSellers, setSubscribedSellers] = useState<string[]>([]);
   const [topBanner, setTopBanner] = useState<{ title: string; body: string; postId?: string } | null>(null);
@@ -1195,6 +1197,32 @@ export default function App() {
             >
               <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>Мой профиль (как видят другие)</Text>
             </TouchableOpacity>
+
+  {user && String((user as any).phone || "").replace(/\D/g, "") === "79188928069" ? (
+    <View style={{ backgroundColor: "#111827", borderRadius: 12, padding: 12, marginTop: 10, borderWidth: 1, borderColor: "#334155" }}>
+      <Text style={{ color: "#fbbf24", fontWeight: "800", fontSize: 13, marginBottom: 6 }}>Админ: начислить баланс по номеру</Text>
+      <TextInput value={admPayPhone} onChangeText={setAdmPayPhone} keyboardType="phone-pad" placeholder="Номер (79...)" placeholderTextColor="#64748b" style={{ backgroundColor: "#0b1220", color: "#f8fafc", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: "#334155", marginBottom: 6 }} />
+      <TextInput value={admPaySum} onChangeText={setAdmPaySum} keyboardType="numeric" placeholder="Сумма в рублях" placeholderTextColor="#64748b" style={{ backgroundColor: "#0b1220", color: "#f8fafc", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: "#334155", marginBottom: 8 }} />
+      <TouchableOpacity
+        onPress={async () => {
+          try {
+            const r = await fetch(SERVER_URL + "/api/admin/balance", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ adminPhone: "79188928069", targetPhone: admPayPhone, amount: Number(admPaySum) })
+            });
+            const d = await r.json();
+            Alert.alert(d && d.ok ? "Готово" : "Ошибка", d && d.ok ? ("Новый баланс " + d.target + ": " + d.balance + " ₽") : ((d && d.error) || "Не удалось начислить."));
+          } catch (e) {
+            Alert.alert("Ошибка", "Нет связи с сервером.");
+          }
+        }}
+        style={{ backgroundColor: "#d97706", borderRadius: 10, paddingVertical: 9, alignItems: "center" }}
+      >
+        <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>Начислить на счёт</Text>
+      </TouchableOpacity>
+    </View>
+  ) : null}
 
                 {editProfile && (
                   <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10 }}>

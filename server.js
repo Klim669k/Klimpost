@@ -357,6 +357,42 @@ async function _flushToSupabase() {
 
 const server = http.createServer(async (req, res) => {
 
+  if (req.url && req.url.startsWith("/api/admin/balance") && req.method === "POST") {
+    let _ab = "";
+    req.on("data", (ch) => (_ab += ch));
+    req.on("end", async () => {
+      try {
+        const d = JSON.parse(_ab || "{}");
+        if (String(d.adminPhone || "").replace(/\D/g, "") !== "79188928069") {
+          res.writeHead(403, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ ok: false, error: "Доступ только для администратора." }));
+        }
+        const target = String(d.targetPhone || "").replace(/\D/g, "");
+        const amount = Math.round(Number(d.amount || 0));
+        if (target.length < 10 || !amount || Math.abs(amount) > 100000) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ ok: false, error: "Проверьте номер и сумму." }));
+        }
+        const tx = typeof _applyBalanceOnce === "function"
+          ? _applyBalanceOnce(target, amount, "adm:" + target + ":" + amount + ":" + Date.now())
+          : null;
+        if (!tx || tx.insufficient) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ ok: false, error: "Не удалось изменить баланс." }));
+        }
+        if (typeof save === "function") save();
+        if (typeof _flushToSupabase === "function") { try { await _flushToSupabase(); } catch (e) {} }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: true, target, balance: tx.user ? Number(tx.user.balance || 0) : 0 }));
+      } catch (e) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ ok: false, error: "Ошибка запроса." }));
+      }
+    });
+    return;
+  }
+
+
   if (req.url && req.url.startsWith("/api/report") && req.method === "POST") {
     let _rb = "";
     req.on("data", (ch) => (_rb += ch));
