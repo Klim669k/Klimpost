@@ -16,9 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Patch admin top-up, verify fixes and enable direct APK
+      - name: Patch admin top-up in server and app
         run: |
-          cat << 'EOF' > patch_admin_and_direct_apk.js
+          cat << 'EOF' > patch_admin.js
           const fs = require("fs");
           const ADMIN_PHONE = "79188928069";
           const ADMIN_ROUTE = "/api/admin/balance";
@@ -109,44 +109,16 @@ jobs:
             c = c.replace(/(Мой профиль \(как видят другие\)<\/Text>\s*<\/TouchableOpacity>)/, "$1\n" + admBlock);
           }
           fs.writeFileSync(appPath, c);
-
-          const wfDir = ".github/workflows";
-          if (fs.existsSync(wfDir)) {
-            for (const fn of fs.readdirSync(wfDir)) {
-              if (!fn.endsWith(".yml") && !fn.endsWith(".yaml")) continue;
-              const p = wfDir + "/" + fn;
-              let y = fs.readFileSync(p, "utf8");
-              if (y.includes("upload-artifact") && !y.includes("gh release create latest")) {
-                y = y.replace(/permissions:\s*\n\s*contents:\s*read/g, "permissions:\n  contents: write");
-                if (!y.includes("permissions:")) {
-                  y = y.replace("jobs:", "permissions:\n  contents: write\n\njobs:");
-                }
-                y += `
-                - name: Publish direct APK without ZIP
-                  if: success()
-                  env:
-                    GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-                  run: |
-                    APK=$(find . -name "app-release.apk" | head -n 1)
-                    if [ -n "$APK" ]; then
-                      gh release delete latest -y || true
-                      gh release create latest "$APK" --title "Klimpost Latest APK" --notes "Direct APK download without ZIP"
-                    fi
-                `;
-                fs.writeFileSync(p, y);
-              }
-            }
-          }
-          console.log("ADMIN_TOPUP_AND_DIRECT_APK_OK: true");
+          console.log("ADMIN_TOPUP_PATCH_OK: true");
           EOF
-          node patch_admin_and_direct_apk.js
-          rm -f patch_admin_and_direct_apk.js
+          node patch_admin.js
+          rm -f patch_admin.js
           node -c server.js
           node -c Primorye-Rides-Server/klimpost-cloud/server.js
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "bot@klimpost.local"
-          git add .
-          git diff --cached --quiet || git commit -m "Add admin balance top-up form in cabinet and direct APK release"
+          git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
+          git diff --cached --quiet || git commit -m "Add admin balance top-up form in cabinet"
           git push origin main
