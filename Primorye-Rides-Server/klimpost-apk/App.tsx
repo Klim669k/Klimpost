@@ -61,7 +61,7 @@ const DISTRICTS_MAP: Record<string, Array<string>> = {
 const CATEGORIES = [
   { id: "all", label: "Все разделы", icon: "grid", color: "#10B981", subs: ["Все"] },
   { id: "rides", label: "Попутчики и поездки", icon: "build", color: "#0284C7", subs: ["Все", "Водитель (возьму попутчиков)", "Пассажир (нужно уехать)", "Передать посылку / груз"] },
-  { id: "autoparts", label: "Автозапчасти", icon: "🔧", color: "#0284C7", subs: ["Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
+  { id: "autoparts", label: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", subtitle: "Двигатели, ходовая, кузов, шины и разбор", icon: "🔧", color: "#0284C7", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "market", label: "Рынок и хозяйство", icon: "basket", color: "#16A34A", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы"] },
   { id: "services", label: "Услуги и работа", icon: "construct", color: "#D97706", subs: ["Все", "Грузоперевозки и спецтехника", "Ремонт авто и выезд", "Подработка и разнорабочие", "Мастера и бытовые услуги"] },
   { id: "realty", label: "Недвижимость", icon: "home", color: "#7C3AED", subs: ["Все", "Дома и участки", "Аренда жилья", "Гаражи и базы"] },
@@ -1673,7 +1673,7 @@ export default function App() {
             }} style={{ paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="trash-outline" size={20} color="#EF4444" />
               <Text style={{ color: "#EF4444", fontSize: 15, fontWeight: "700" }}>Удалить объявление</Text>
-            </TouchableOpacity><View style={{ height: 48 }} />
+            </TouchableOpacity><View style={{ height: 72 }} /><View style={{ height: 48 }} />
           </View>
         </TouchableOpacity>
       </Modal>
