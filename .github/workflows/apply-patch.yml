@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   patch:
@@ -16,23 +16,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Find exact syntax error in App.tsx
+      - name: Fix line 887 map URL syntax and verify App.tsx
         run: |
           npm install --no-save @babel/parser
           node -e '
           const fs = require("fs");
           const parser = require("@babel/parser");
-          const code = fs.readFileSync("Primorye-Rides-Server/klimpost-apk/App.tsx", "utf8");
-          try {
-            parser.parse(code, { sourceType: "module", plugins: ["jsx", "typescript"] });
-            console.log("NO_SYNTAX_ERROR");
-          } catch (e) {
-            console.log("ERROR_MSG:", e.message);
-            const line = e.loc && e.loc.line ? e.loc.line : 1;
-            const lines = code.split("\n");
-            for (let i = Math.max(0, line - 8); i < Math.min(lines.length, line + 6); i++) {
-              console.log((i + 1) + ": " + lines[i]);
-            }
-            process.exit(1);
-          }
+          const p = "Primorye-Rides-Server/klimpost-apk/App.tsx";
+          let c = fs.readFileSync(p, "utf8");
+          c = c.replace(
+            /focus=&cat=\$\{encodeURIComponent\(mapCat \|\| ""\)\}"/g,
+            "focus=\" + encodeURIComponent(mapCat || \"\") + \"&cat=\" + encodeURIComponent(mapCat || \"\") + \""
+          );
+          c = c.replace(
+            /\/map\?([^"'\''`\n]+)&cat=\$\{encodeURIComponent\(mapCat \|\| ""\)\}"/g,
+            "/map?$1&cat=\" + encodeURIComponent(mapCat || \"\") + \""
+          );
+          fs.writeFileSync(p, c);
+          parser.parse(c, { sourceType: "module", plugins: ["jsx", "typescript"] });
+          console.log("SYNTAX_FIXED_AND_VERIFIED: true");
           '
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "bot@klimpost.local"
+          git add Primorye-Rides-Server/klimpost-apk/App.tsx
+          git diff --cached --quiet || git commit -m "Fix syntax in map URL cat parameter on line 887"
+          git push origin main
