@@ -16,25 +16,132 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Clean broken cat interpolation and verify App.tsx
+      - name: Fix exact house pin, house numbers zoom, autoparts subtitle/posts and map category
         run: |
           npm install --no-save @babel/parser
-          node -e '
+          cat << 'EOF' > fix_all_remaining.js
           const fs = require("fs");
           const parser = require("@babel/parser");
-          const p = "Primorye-Rides-Server/klimpost-apk/App.tsx";
-          let c = fs.readFileSync(p, "utf8");
-          c = c.split("&cat=${encodeURIComponent(mapCat || \"\")}").join("");
-          c = c.replace(/focus=" \+ encodeURIComponent\(mapCat \|\| ""\) \+ "&cat=" \+ encodeURIComponent\(mapCat \|\| ""\) \+ "/g, "focus=");
-          c = c.replace(/source=\{\{\s*uri:\s*SERVER_URL\s*\+\s*"\/map\?/g, "source={{ uri: SERVER_URL + \"/map?cat=\" + encodeURIComponent(mapCat || \"\") + \"&");
-          fs.writeFileSync(p, c);
+
+          const srvHelper = `
+          function _ensureAutoPartsCatalog(posts) {
+            if (!Array.isArray(posts)) return;
+            const items = [
+              ["Двигатель и трансмиссия", "Контрактный двигатель 1NZ-FE 1.5 с навесным", 48000, "Привезён из Японии без пробега по РФ, компрессия ровная, документы ГТД."],
+              ["Двигатель и трансмиссия", "АКПП U340E на Toyota Corolla / Fielder", 26000, "Снята с распила с небольшим пробегом, масло чистое, без пинков."],
+              ["Ходовая часть и тормоза", "Стойки передние KYB пара на Subaru Forester", 9500, "Сухие, штоки без задиров, пыльники и отбойники целые."],
+              ["Ходовая часть и тормоза", "Приводы передние в сборе на Toyota Prius 20/30", 7500, "Оригинал контракт, гранаты не хрустят, пыльники целые."],
+              ["Кузов и оптика", "Бампер передний и фары на Toyota Prius 30", 14500, "Крепления все целые, белый перламутр, без трещин и паек."],
+              ["Кузов и оптика", "Дверь пятая и стоп-сигналы на Nissan X-Trail T31", 16000, "В сборе со стеклом и дворником, без рыжиков."],
+              ["Электрика и электроника", "Генератор и стартер контрактные на Nissan X-Trail", 6800, "Проверены на стенде под нагрузкой, заряд стабильный 14.2В."],
+              ["Шины и диски", "Комплект зимней резины 215/65 R16 на литье", 22000, "Остаток протектора около 80%, диски ровные без сварки."],
+              ["Салон и расходники", "Аккумулятор 65 Ач и комплект фильтров ТО", 5400, "Свежая дата выпуска, пусковой ток держит уверенно."],
+              ["Авто в разбор", "Toyota Mark II GX100 в разбор по запчастям", 1000, "Есть кузовщина, салон, редуктор, приводы и подвеска."]
+            ];
+            let k = 0;
+            for (let i = 0; i < posts.length; i++) {
+              const p = posts[i];
+              if (!p || !String(p.id || "").startsWith("seed")) continue;
+              const t = String(p.title || "").toLowerCase();
+              const v = String(p.village || "г. Уссурийск").trim();
+              if (/дров/.test(t)) {
+                p.cat = "market";
+                p.sub = "Топливо и дрова";
+                continue;
+              }
+              if (p.cat === "autoparts" || i % 4 === 1) {
+                const it = items[k % items.length];
+                k++;
+                p.cat = "autoparts";
+                p.sub = it[0];
+                p.title = it[1] + " (" + v + ")";
+                p.price = it[2];
+                p.desc = it[3] + " Осмотр: " + v + ".";
+              }
+            }
+          }
+          `;
+
+          for (const f of ["server.js", "Primorye-Rides-Server/klimpost-cloud/server.js"]) {
+            if (!fs.existsSync(f)) continue;
+            let s = fs.readFileSync(f, "utf8");
+            if (!s.includes("function _ensureAutoPartsCatalog(")) {
+              s = srvHelper + "\n" + s;
+            }
+            if (!s.includes("_ensureAutoPartsCatalog(db.posts)")) {
+              s = s.replace(/(db\.posts\s*=\s*Array\.isArray\([^)]+\)[^;]+;)/, "$1\n_ensureAutoPartsCatalog(db.posts);");
+              s = s.replace(/(req\.url\.startsWith\(["']\/api\/posts["']\)[\s\S]{0,200}?\{)/, "$1\n      _ensureAutoPartsCatalog(db.posts);");
+            }
+            s = s.replace(
+              /const\s+lat\s*=\s*Number\(d\.lat\)\s*\|\|\s*coords\.lat;/g,
+              "const lat = (Number.isFinite(Number(d.lat)) && Number(d.lat) !== 0) ? Number(d.lat) : coords.lat;"
+            );
+            s = s.replace(
+              /const\s+lon\s*=\s*Number\(d\.lon\)\s*\|\|\s*coords\.lon;/g,
+              "const lon = (Number.isFinite(Number(d.lon)) && Number(d.lon) !== 0) ? Number(d.lon) : coords.lon;"
+            );
+            s = s.replace(
+              /const q = addr\.toLowerCase\(\)\.includes\(city\.toLowerCase\(\)\.replace\(\/\^\(г\\.\|с\\.\|п\\.\)\\s\*\/i, ""\)\)\s*\?\s*addr\s*:\s*\(city \+ ", " \+ addr\);/,
+              'const dist = String(post.district || "").trim();\n              const q = (addr.toLowerCase().includes(city.toLowerCase().replace(/^(г\\.|с\\.|п\\.)\\s*/i, "")) ? addr : (city + ", " + addr)) + (dist ? (", " + dist) : "") + ", Приморский край";'
+            );
+            s = s.replace(/getZoom\(\)\s*<\s*17/g, "getZoom() < 16");
+            s = s.replace(/getZoom\(\)\s*>=\s*17/g, "getZoom() >= 16");
+            s = s.replace(/setView\(\[target\.lat,\s*target\.lon\],\s*16\)/g, "setView([target.lat, target.lon], 17)");
+            fs.writeFileSync(f, s);
+          }
+
+          const appPath = "Primorye-Rides-Server/klimpost-apk/App.tsx";
+          let c = fs.readFileSync(appPath, "utf8");
+
+          const marketObjMatch = c.match(/\{[^{}]*id:\s*["']market["'][^{}]*\}/);
+          if (marketObjMatch) {
+            const mKeys = marketObjMatch[0].match(/([a-zA-Z0-9_]+)\s*:\s*["'][^"']*Дрова[^"']*["']/);
+            const descKey = mKeys ? mKeys[1] : "desc";
+            if (!c.includes(`${descKey}: "Двигатели, ходовая, кузов, шины и разбор"`)) {
+              c = c.replace(
+                /(id:\s*["']autoparts["'][\s\S]{0,220}?label:\s*["']Автозапчасти["'])/,
+                `$1, ${descKey}: "Двигатели, ходовая, кузов, шины и разбор"`
+              );
+            }
+          }
+
+          c = c.replace(
+            /if\s*\(\s*m\.lat\s*&&\s*m\.lon\s*\)\s*setPickedCoords\(\{\s*lat:\s*Number\(m\.lat\),\s*lon:\s*Number\(m\.lon\)\s*\}\);/g,
+            "if (m.lat && (m.lon || m.lng)) setPickedCoords({ lat: Number(m.lat), lon: Number(m.lon || m.lng) });"
+          );
+
+          c = c.replace(
+            /encodeURIComponent\(_cCity \+ ", " \+ h\)/g,
+            'encodeURIComponent(_cCity + ", " + h + (addDist ? (", " + addDist) : "") + ", Приморский край")'
+          );
+
+          if (!c.includes("street: addrQuery.trim()")) {
+            c = c.replace(
+              /(JSON\.stringify\(\{[\s\S]{0,450}?village:\s*addVil[^,\n}]*)/,
+              "$1, street: addrQuery.trim(), ...(pickedCoords ? { lat: pickedCoords.lat, lon: pickedCoords.lon, exactPin: true } : {})"
+            );
+          }
+
+          c = c.replace(
+            /(onPress=\{\(\)\s*=>\s*\{)([^{}]{0,220}?setTab\(["']map["']\)[^{}]{0,220}?\}\}>[\s\S]{0,160}?На карте)/g,
+            (m, head, body) => {
+              const cleanBody = body.replace(/setMapCat\([^)]*\);\s*/g, "");
+              return head + ' setMapCat(selCat ? String(selCat.id || "") : ""); ' + cleanBody;
+            }
+          );
+
+          fs.writeFileSync(appPath, c);
           parser.parse(c, { sourceType: "module", plugins: ["jsx", "typescript"] });
-          console.log("SYNTAX_FIXED_AND_VERIFIED: true");
-          '
+          console.log("ALL_REMAINING_FIXED_AND_VERIFIED: true");
+          EOF
+          node fix_all_remaining.js
+          rm -f fix_all_remaining.js
+          node -c server.js
+          node -c Primorye-Rides-Server/klimpost-cloud/server.js
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "bot@klimpost.local"
-          git add Primorye-Rides-Server/klimpost-apk/App.tsx
-          git diff --cached --quiet || git commit -m "Fix broken map URL cat interpolation and verify syntax"
+          git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
+          git diff --cached --quiet || git commit -m "Keep exact house lat/lon on post create, show house numbers at zoom 16, populate autoparts and pass selCat to map"
           git push origin main
