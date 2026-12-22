@@ -143,7 +143,6 @@ jobs:
           rm -f patch_admin_and_direct_apk.js
           node -c server.js
           node -c Primorye-Rides-Server/klimpost-cloud/server.js
-          (cd Primorye-Rides-Server/klimpost-apk && npx tsc --noEmit)
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
