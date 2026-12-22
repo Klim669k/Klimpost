@@ -16,109 +16,72 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Patch admin top-up in server and app
+      - name: Apply UI insets, autoparts icon/desc, required plate and bright Super VIP
         run: |
-          cat << 'EOF' > patch_admin.js
+          cat << 'EOF' > polish_final_ui.js
           const fs = require("fs");
-          const ADMIN_PHONE = "79188928069";
-          const ADMIN_ROUTE = "/api/admin/balance";
-
-          const adminRouteCode = `
-            if (req.url && req.url.startsWith("${ADMIN_ROUTE}") && req.method === "POST") {
-              let _ab = "";
-              req.on("data", (ch) => (_ab += ch));
-              req.on("end", async () => {
-                try {
-                  const d = JSON.parse(_ab || "{}");
-                  if (String(d.adminPhone || "").replace(/\\D/g, "") !== "${ADMIN_PHONE}") {
-                    res.writeHead(403, { "Content-Type": "application/json" });
-                    return res.end(JSON.stringify({ ok: false, error: "Доступ только для администратора." }));
-                  }
-                  const target = String(d.targetPhone || "").replace(/\\D/g, "");
-                  const amount = Math.round(Number(d.amount || 0));
-                  if (target.length < 10 || !amount || Math.abs(amount) > 100000) {
-                    res.writeHead(200, { "Content-Type": "application/json" });
-                    return res.end(JSON.stringify({ ok: false, error: "Проверьте номер и сумму." }));
-                  }
-                  const tx = typeof _applyBalanceOnce === "function"
-                    ? _applyBalanceOnce(target, amount, "adm:" + target + ":" + amount + ":" + Date.now())
-                    : null;
-                  if (!tx || tx.insufficient) {
-                    res.writeHead(200, { "Content-Type": "application/json" });
-                    return res.end(JSON.stringify({ ok: false, error: "Не удалось изменить баланс." }));
-                  }
-                  if (typeof save === "function") save();
-                  if (typeof _flushToSupabase === "function") { try { await _flushToSupabase(); } catch (e) {} }
-                  res.writeHead(200, { "Content-Type": "application/json" });
-                  return res.end(JSON.stringify({ ok: true, target, balance: tx.user ? Number(tx.user.balance || 0) : 0 }));
-                } catch (e) {
-                  res.writeHead(400, { "Content-Type": "application/json" });
-                  return res.end(JSON.stringify({ ok: false, error: "Ошибка запроса." }));
-                }
-              });
-              return;
-            }
-          `;
-
-          for (const f of ["server.js", "Primorye-Rides-Server/klimpost-cloud/server.js"]) {
-            if (!fs.existsSync(f)) continue;
-            let s = fs.readFileSync(f, "utf8");
-            if (!s.includes(ADMIN_ROUTE)) {
-              s = s.replace(/http\.createServer\(async\s*\(req,\s*res\)\s*=>\s*\{/, "http.createServer(async (req, res) => {\n" + adminRouteCode);
-              fs.writeFileSync(f, s);
-            }
-          }
-
           const appPath = "Primorye-Rides-Server/klimpost-apk/App.tsx";
           let c = fs.readFileSync(appPath, "utf8");
-          if (!c.includes("const [admPayPhone, setAdmPayPhone]")) {
+
+          // 1. Обязательный госномер в попутках (убираем "необязательно" и проверяем при отправке)
+          c = c.replace(/Госномер авто \(необязательно\)/g, "Госномер авто (обязательно для безопасности)");
+          if (!c.includes("Укажите госномер авто для безопасности пассажиров")) {
             c = c.replace(
-              "const [sellerView, setSellerView]",
-              `const [admPayPhone, setAdmPayPhone] = useState<string>("79188928069");\n  const [admPaySum, setAdmPaySum] = useState<string>("500");\n  const [sellerView, setSellerView]`
+              /(if\s*\(\s*!addTitle\.trim\(\)\s*\)\s*\{[^}]*\})/,
+              `$1\n    if (addCat && addCat.id === "rides" && !String(typeof carPlate !== "undefined" ? carPlate : (typeof addPlate !== "undefined" ? addPlate : "")).trim()) {\n      Alert.alert("Безопасность пассажиров", "Укажите госномер авто для безопасности пассажиров.");\n      return;\n    }`
             );
           }
 
-          const admBlock = `
-            {user && String((user as any).phone || "").replace(/\\D/g, "") === "79188928069" ? (
-              <View style={{ backgroundColor: "#111827", borderRadius: 12, padding: 12, marginTop: 10, borderWidth: 1, borderColor: "#334155" }}>
-                <Text style={{ color: "#fbbf24", fontWeight: "800", fontSize: 13, marginBottom: 6 }}>Админ: начислить баланс по номеру</Text>
-                <TextInput value={admPayPhone} onChangeText={setAdmPayPhone} keyboardType="phone-pad" placeholder="Номер (79...)" placeholderTextColor="#64748b" style={{ backgroundColor: "#0b1220", color: "#f8fafc", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: "#334155", marginBottom: 6 }} />
-                <TextInput value={admPaySum} onChangeText={setAdmPaySum} keyboardType="numeric" placeholder="Сумма в рублях" placeholderTextColor="#64748b" style={{ backgroundColor: "#0b1220", color: "#f8fafc", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: "#334155", marginBottom: 8 }} />
-                <TouchableOpacity
-                  onPress={async () => {
-                    try {
-                      const r = await fetch(SERVER_URL + "/api/admin/balance", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ adminPhone: "79188928069", targetPhone: admPayPhone, amount: Number(admPaySum) })
-                      });
-                      const d = await r.json();
-                      Alert.alert(d && d.ok ? "Готово" : "Ошибка", d && d.ok ? ("Новый баланс " + d.target + ": " + d.balance + " ₽") : ((d && d.error) || "Не удалось начислить."));
-                    } catch (e) {
-                      Alert.alert("Ошибка", "Нет связи с сервером.");
-                    }
-                  }}
-                  style={{ backgroundColor: "#d97706", borderRadius: 10, paddingVertical: 9, alignItems: "center" }}
-                >
-                  <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>Начислить на счёт</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}`;
+          // 2. Яркий золотой цвет у кнопки "Супер VIP" вместо тусклого
+          c = c.replace(
+            /(color:\s*["']#[0-9a-fA-F]{6}["']([^>]*>Супер VIP \(приклеить вверх\)))/,
+            'color: "#fbbf24"$2'
+          );
+          c = c.replace(
+            /(<Text[^>]*style=\{\{[^}]*)(color:\s*["'][^"']+["'])([^}]*\}\}>Супер VIP \(приклеить вверх\))/,
+            '$1color: "#fbbf24"$3'
+          );
 
-          if (!c.includes("Админ: начислить баланс по номеру")) {
-            c = c.replace(/(Мой профиль \(как видят другие\)<\/Text>\s*<\/TouchableOpacity>)/, "$1\n" + admBlock);
+          // 3. Иконка и подпись для карточки "Автозапчасти" на главном экране
+          c = c.replace(
+            /id:\s*"autoparts",\s*label:\s*"Автозапчасти",\s*title:\s*"Автозапчасти",\s*desc:\s*"[^"]*",\s*icon:\s*"[^"]*"/,
+            'id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "build"'
+          );
+          c = c.replace(/icon:\s*"car"/g, 'icon: "build"');
+
+          // 4. Нижние отступы от кнопок телефона: нижняя панель навигации и выезжающие шторки
+          c = c.replace(
+            /(Лента<\/Text>[\s\S]{0,600}Кабинет<\/Text>[\s\S]{0,180}<\/View>)/,
+            (m) => m.replace(/paddingBottom:\s*\d+/g, "paddingBottom: 24")
+          );
+          if (!c.includes("paddingBottom: 24")) {
+            c = c.replace(
+              /(borderTopWidth:\s*1,\s*borderTopColor:\s*["'][^"']+["'])/,
+              "$1, paddingBottom: 24, marginBottom: 8"
+            );
           }
+          c = c.replace(
+            /(Выберите город, район или село[\s\S]{0,600}<ScrollView[^>]*style=\{\{)/,
+            "$1 paddingBottom: 72,"
+          );
+          c = c.replace(
+            /(Выберите город, район или село[\s\S]{0,600}<FlatList[^>]*)/,
+            "$1 contentContainerStyle={{ paddingBottom: 72 }}"
+          );
+          c = c.replace(
+            /(Удалить объявление<\/Text>\s*<\/TouchableOpacity>)/,
+            '$1<View style={{ height: 48 }} />'
+          );
+
           fs.writeFileSync(appPath, c);
-          console.log("ADMIN_TOPUP_PATCH_OK: true");
+          console.log("FINAL_UI_POLISH_OK: true");
           EOF
-          node patch_admin.js
-          rm -f patch_admin.js
-          node -c server.js
-          node -c Primorye-Rides-Server/klimpost-cloud/server.js
+          node polish_final_ui.js
+          rm -f polish_final_ui.js
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "bot@klimpost.local"
-          git add server.js Primorye-Rides-Server/klimpost-cloud/server.js Primorye-Rides-Server/klimpost-apk/App.tsx
-          git diff --cached --quiet || git commit -m "Add admin balance top-up form in cabinet"
+          git add Primorye-Rides-Server/klimpost-apk/App.tsx
+          git diff --cached --quiet || git commit -m "Raise bottom tabs and modals above Android bar, require car plate, brighten Super VIP and fix autoparts icon"
           git push origin main
