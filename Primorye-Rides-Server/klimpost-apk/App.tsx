@@ -154,6 +154,16 @@ export default function App() {
 
   const [user, setUser] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
+  useEffect(() => {
+    AsyncStorage.getItem("klimpost_cached_posts_v1").then((raw) => {
+      if (raw) {
+        try {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length) setPosts((prev) => (prev && prev.length ? prev : arr));
+        } catch (e) {}
+      }
+    }).catch(() => {});
+  }, []);
   const [favIds, setFavIds] = useState<string[]>([]);
   const [subPhones, setSubPhones] = useState<any[]>([]);
   const [lastPayId, setLastPayId] = useState("");
