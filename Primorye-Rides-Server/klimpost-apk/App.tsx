@@ -61,7 +61,7 @@ const DISTRICTS_MAP: Record<string, Array<string>> = {
 const CATEGORIES = [
   { id: "all", label: "Все разделы", icon: "grid", color: "#10B981", subs: ["Все"] },
   { id: "rides", label: "Попутчики и поездки", icon: "build", color: "#0284C7", subs: ["Все", "Водитель (возьму попутчиков)", "Пассажир (нужно уехать)", "Передать посылку / груз"] },
-  { id: "autoparts", label: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", subtitle: "Двигатели, ходовая, кузов, шины и разбор", icon: "settings", color: "#0284C7", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
+  { id: "autoparts", title: "Автозапчасти", label: "Автозапчасти", subTitle: "Двигатели, ходовая, кузов, шины и разбор", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "settings", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "market", label: "Рынок и хозяйство", icon: "basket", color: "#16A34A", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы"] },
   { id: "services", label: "Услуги и работа", icon: "construct", color: "#D97706", subs: ["Все", "Грузоперевозки и спецтехника", "Ремонт авто и выезд", "Подработка и разнорабочие", "Мастера и бытовые услуги"] },
   { id: "realty", label: "Недвижимость", icon: "home", color: "#7C3AED", subs: ["Все", "Дома и участки", "Аренда жилья", "Гаражи и базы"] },
@@ -125,7 +125,7 @@ const BRIDGE_URL = "https://google.com";
 const CATS = [
   { id: "rides", title: "Попутчики и поездки", subTitle: "Водители, пассажиры и передача пос...", icon: "build", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Водитель (ищу пассажиров)", "Пассажир (ищу авто)", "Передача посылок"] },
   { id: "market", title: "Рынок", subTitle: "Дрова, уголь, сено, мёд, продукты и ст...", icon: "basket", color: "#D97706", bg: "#FEF3C7", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы", "Другое"] },
-  { id: "autoparts", label: "Автозапчасти", title: "Автозапчасти", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "build", color: "#0284C7", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
+  { id: "autoparts", title: "Автозапчасти", label: "Автозапчасти", subTitle: "Двигатели, ходовая, кузов, шины и разбор", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "settings", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "services", title: "Услуги и техника", subTitle: "Спецтехника, грузовики, авторемонт и ...", icon: "construct", color: "#7C3AED", bg: "#EDE9FE", subs: ["Все", "Спецтехника и грузовики", "Ремонт и стройка", "Авторемонт и услуги"] },
   { id: "realty", title: "Недвижимость и земля", subTitle: "Дома, участки, дачи и аренда жилья", icon: "home", color: "#DC2626", bg: "#FEE2E2", subs: ["Все", "Дома и участки", "Квартиры (аренда/продажа)", "Гаражи и бани"] },
   { id: "free", title: "Отдам даром", subTitle: "Бесплатные вещи, животные и находки", icon: "gift", color: "#059669", bg: "#D1FAE5", subs: ["Все", "Отдам даром", "Возьму в дар"] }
@@ -734,7 +734,7 @@ export default function App() {
         <View style={{ flex: 1 }}>
           {mapFilter && (
             <View style={{ backgroundColor: C.card, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: C.border }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: "800", flex: 1 }}>Раздел: {mapFilter.title}</Text>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: "800", flex: 1 }}>Раздел: {(CATS.find((x: any) => x.id === mapCat) || {}).title || mapCat}</Text>
               <TouchableOpacity onPress={() => setMapFilter(null)} style={{ backgroundColor: C.bg, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: C.border }}>
                 <Text style={{ color: C.teal, fontSize: 12, fontWeight: "800" }}>Показать все на карте</Text>
               </TouchableOpacity>
