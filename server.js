@@ -735,6 +735,7 @@ const server = http.createServer(async (req, res) => {
         p.photos = _tp ? [_tp] : [];
       }
     });
+      if (typeof _normalizeAllCategoriesAndUserPosts === 'function') _normalizeAllCategoriesAndUserPosts(db);
   }
 
 if (req.url && req.url.startsWith("/api/messages") && req.method === "POST") {
