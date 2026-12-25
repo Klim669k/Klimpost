@@ -36,50 +36,107 @@ async function _handleHousesProxy(req, res, u) {
 
 function _normalizeAllCategoriesAndUserPosts(db) {
   if (!db || !Array.isArray(db.posts)) return;
-  const subCycle = [
-    "Двигатель и трансмиссия",
-    "Ходовая часть и тормоза",
-    "Кузов и оптика",
-    "Электрика и электроника",
-    "Шины и диски",
-    "Салон и расходники",
-    "Авто в разбор"
-  ];
-  let idx = 0;
+  const CAT_SUBS = {
+    rides: ["Попутчики", "Пассажиры", "Посылки и грузы", "Такси межгород"],
+    market: ["Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы", "Мебель", "Другое"],
+    autoparts: ["Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"],
+    services: ["Спецтехника и грузовики", "Строительство и ремонт", "Вспашка и огород", "Автосервис и эвакуатор", "Бытовые услуги"],
+    realty: ["Дома и участки", "Квартиры", "Гаражи и бани", "Аренда жилья", "Коммерческая"],
+    free: ["Отдам даром", "В добрые руки", "Обмен"],
+    jobs: ["Вакансии", "Подработка и шабашка", "Ищу работу"],
+    lost: ["Потеряно", "Найдено", "Документы и ключи"],
+    pets: ["Собаки и щенки", "Кошки и котята", "Сельхоз животные", "Корма и уход"],
+    news: ["Объявления жителей", "Дороги и погода", "События района"]
+  };
+
   for (const p of db.posts) {
     if (!p) continue;
-    const t = String(p.title || "").toLowerCase();
-    // Мебель -> Рынок / Мебель
+    const t = (String(p.title || "") + " " + String(p.desc || "")).toLowerCase();
+
+    // 1. Сначала раскладываем по правильным основным разделам по смыслу заголовка
     if (/диван|кресл|шкаф|кровать|комод|мебел|матрас|стол|стул/.test(t)) {
-      p.cat = "market";
-      p.sub = "Мебель";
-      p.subCat = "Мебель";
-      continue;
+      p.cat = "market"; p.sub = "Мебель"; p.subCat = "Мебель"; continue;
     }
-    // Любые автозапчасти (включая старые "Приводы передние... Toyota Prius" из Рынка и "Тойота Королла") -> Автозапчасти
     if (/привод|toyota|тойота|prius|приус|королл|corolla|стойк|двигател|мотор|акпп|мкпп|бампер|фар[аы]|генератор|стартер|аккумулятор|шин[аы]|резин|запчаст|разбор|mark ii/.test(t)) {
       p.cat = "autoparts";
-      let chosenSub = "Двигатель и трансмиссия";
-      if (/привод|стойк|тормоз|ходов/.test(t)) chosenSub = "Ходовая часть и тормоза";
-      else if (/бампер|фар|двер|кузов/.test(t)) chosenSub = "Кузов и оптика";
-      else if (/генератор|стартер|электр/.test(t)) chosenSub = "Электрика и электроника";
-      else if (/резин|шин|лить|диск/.test(t)) chosenSub = "Шины и диски";
-      else if (/аккумулятор|фильтр|салон/.test(t)) chosenSub = "Салон и расходники";
-      else if (/разбор|mark ii/.test(t)) chosenSub = "Авто в разбор";
-      else if (String(p.id || "").startsWith("seed")) {
-        chosenSub = subCycle[idx % subCycle.length];
-        idx++;
-      }
-      p.sub = chosenSub;
-      p.subCat = chosenSub;
+      if (/привод|стойк|тормоз|ходов/.test(t)) p.sub = "Ходовая часть и тормоза";
+      else if (/бампер|фар|двер|кузов/.test(t)) p.sub = "Кузов и оптика";
+      else if (/генератор|стартер|электр/.test(t)) p.sub = "Электрика и электроника";
+      else if (/резин|шин|лить|диск/.test(t)) p.sub = "Шины и диски";
+      else if (/аккумулятор|фильтр|салон/.test(t)) p.sub = "Салон и расходники";
+      else if (/разбор|mark ii/.test(t)) p.sub = "Авто в разбор";
+      else p.sub = "Двигатель и трансмиссия";
+      p.subCat = p.sub;
       continue;
     }
-    // Рынок: раскладываем по своим подразделам
-    if (p.cat === "market") {
-      if (/дров|угол|сено/.test(t)) { p.sub = "Топливо и дрова"; p.subCat = "Топливо и дрова"; }
-      else if (/поросят|коров|кур|птиц|кролик|коз/.test(t)) { p.sub = "Животные и птица"; p.subCat = "Животные и птица"; }
-      else if (/теплиц|доск|брус|цемент|кирпич|строй/.test(t)) { p.sub = "Стройматериалы"; p.subCat = "Стройматериалы"; }
-      else if (/картоф|мёд|мед|молок|яйц|овощ|саженц/.test(t)) { p.sub = "Фермерские продукты"; p.subCat = "Фермерские продукты"; }
+
+    // 2. Для ВСЕХ разделов: если подраздел пустой, "Все" или не входит в список подраздела — ставим правильный по словам
+    const allowed = CAT_SUBS[p.cat];
+    if (!allowed || !allowed.length) continue;
+    const cur = String(p.sub || p.subCat || "").trim();
+    if (cur && cur !== "Все" && allowed.includes(cur)) {
+      p.sub = cur; p.subCat = cur;
+      continue;
+    }
+
+    let picked = allowed[0];
+    if (p.cat === "rides") {
+      if (/ищу машину|уехать|пассажир|заберите|нужно доехать/.test(t)) picked = "Пассажиры";
+      else if (/посылк|передат|груз|сумк|коробк/.test(t)) picked = "Посылки и грузы";
+      else if (/такси|межгород|встреч/.test(t)) picked = "Такси межгород";
+      else picked = "Попутчики";
+    } else if (p.cat === "market") {
+      if (/дров|угол|сено/.test(t)) picked = "Дрова, уголь, сено";
+      else if (/поросят|коров|кур|птиц|кролик|коз/.test(t)) picked = "Животные и птица";
+      else if (/теплиц|доск|брус|цемент|кирпич|строй/.test(t)) picked = "Стройматериалы";
+      else if (/картоф|мёд|мед|молок|яйц|овощ|саженц/.test(t)) picked = "Фермерские продукты";
+      else picked = "Другое";
+    } else if (p.cat === "services") {
+      if (/экскаватор|трактор|манипулятор|самосвал|грузоперевоз/.test(t)) picked = "Спецтехника и грузовики";
+      else if (/ремонт|крыш|забор|отделк|строит/.test(t)) picked = "Строительство и ремонт";
+      else if (/вспаш|огород|покос|трав/.test(t)) picked = "Вспашка и огород";
+      else if (/эвакуатор|автосервис|шиномонтаж|отогрев/.test(t)) picked = "Автосервис и эвакуатор";
+      else picked = "Бытовые услуги";
+    } else if (p.cat === "realty") {
+      if (/квартир|комнат/.test(t)) picked = "Квартиры";
+      else if (/гараж|бан[яи]/.test(t)) picked = "Гаражи и бани";
+      else if (/сдам|сниму|аренд|посуточ/.test(t)) picked = "Аренда жилья";
+      else picked = "Дома и участки";
+    } else if (p.cat === "free") {
+      if (/котят|щенк|собак|кошк|добрые руки/.test(t)) picked = "В добрые руки";
+      else if (/обмен|поменяю/.test(t)) picked = "Обмен";
+      else picked = "Отдам даром";
+    } else if (p.cat === "jobs") {
+      if (/шабаш|подработ|на день|грузчик|разнорабоч/.test(t)) picked = "Подработка и шабашка";
+      else if (/ищу работу|резюме/.test(t)) picked = "Ищу работу";
+      else picked = "Вакансии";
+    } else if (p.cat === "lost") {
+      if (/наш[её]л|найден/.test(t)) picked = "Найдено";
+      else if (/паспорт|документ|ключ|карт/.test(t)) picked = "Документы и ключи";
+      else picked = "Потеряно";
+    } else if (p.cat === "pets") {
+      if (/кошк|кот|котят/.test(t)) picked = "Кошки и котята";
+      else if (/коров|поросят|кур|лошад|коз/.test(t)) picked = "Сельхоз животные";
+      else if (/корм|ошейник|будк/.test(t)) picked = "Корма и уход";
+      else picked = "Собаки и щенки";
+    }
+    p.sub = picked;
+    p.subCat = picked;
+  }
+
+  // 3. Гарантируем, что ни один подраздел ни в одном разделе не пустует (раскладываем seed-посты по пустым подразделам)
+  for (const [catId, subs] of Object.entries(CAT_SUBS)) {
+    const catSeeds = db.posts.filter(p => p && p.cat === catId && String(p.id || "").startsWith("seed"));
+    if (!catSeeds.length) continue;
+    let si = 0;
+    for (const subName of subs) {
+      const hasAny = db.posts.some(p => p && p.cat === catId && (p.sub === subName || p.subCat === subName));
+      if (!hasAny) {
+        const target = catSeeds[si % catSeeds.length];
+        si++;
+        target.sub = subName;
+        target.subCat = subName;
+      }
     }
   }
 }
