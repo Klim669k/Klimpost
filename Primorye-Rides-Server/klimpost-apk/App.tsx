@@ -62,7 +62,7 @@ const CATEGORIES = [
   { id: "all", label: "Все разделы", icon: "grid", color: "#10B981", subs: ["Все"] },
   { id: "rides", label: "Попутчики и поездки", icon: "build", color: "#0284C7", subs: ["Все", "Водитель (возьму попутчиков)", "Пассажир (нужно уехать)", "Передать посылку / груз"] },
   { id: "autoparts", title: "Автозапчасти", label: "Автозапчасти", subTitle: "Двигатели, ходовая, кузов, шины и разбор", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "settings", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
-  { id: "market", label: "Рынок и хозяйство", icon: "basket", color: "#16A34A", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы"] },
+  { id: "market", label: "Рынок и хозяйство", icon: "basket", color: "#16A34A", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы", "Мебель"] },
   { id: "services", label: "Услуги и работа", icon: "construct", color: "#D97706", subs: ["Все", "Грузоперевозки и спецтехника", "Ремонт авто и выезд", "Подработка и разнорабочие", "Мастера и бытовые услуги"] },
   { id: "realty", label: "Недвижимость", icon: "home", color: "#7C3AED", subs: ["Все", "Дома и участки", "Аренда жилья", "Гаражи и базы"] },
   { id: "free", label: "Отдам даром", icon: "gift", color: "#EC4899", subs: ["Все"] }
@@ -124,7 +124,7 @@ const BRIDGE_URL = "https://google.com";
 
 const CATS = [
   { id: "rides", title: "Попутчики и поездки", subTitle: "Водители, пассажиры и передача пос...", icon: "build", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Водитель (ищу пассажиров)", "Пассажир (ищу авто)", "Передача посылок"] },
-  { id: "market", title: "Рынок", subTitle: "Дрова, уголь, сено, мёд, продукты и ст...", icon: "basket", color: "#D97706", bg: "#FEF3C7", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы", "Другое"] },
+  { id: "market", title: "Рынок", subTitle: "Дрова, уголь, мебель, продукты и строй...", icon: "basket", color: "#D97706", bg: "#FEF3C7", subs: ["Все", "Дрова, уголь, сено", "Фермерские продукты", "Животные и птица", "Стройматериалы", "Другое"] },
   { id: "autoparts", title: "Автозапчасти", label: "Автозапчасти", subTitle: "Двигатели, ходовая, кузов, шины и разбор", desc: "Двигатели, ходовая, кузов, шины и разбор", icon: "settings", color: "#0284C7", bg: "#E0F2FE", subs: ["Все", "Двигатель и трансмиссия", "Ходовая часть и тормоза", "Кузов и оптика", "Электрика и электроника", "Шины и диски", "Салон и расходники", "Авто в разбор"] },
   { id: "services", title: "Услуги и техника", subTitle: "Спецтехника, грузовики, авторемонт и ...", icon: "construct", color: "#7C3AED", bg: "#EDE9FE", subs: ["Все", "Спецтехника и грузовики", "Ремонт и стройка", "Авторемонт и услуги"] },
   { id: "realty", title: "Недвижимость и земля", subTitle: "Дома, участки, дачи и аренда жилья", icon: "home", color: "#DC2626", bg: "#FEE2E2", subs: ["Все", "Дома и участки", "Квартиры (аренда/продажа)", "Гаражи и бани"] },
@@ -143,6 +143,27 @@ async function apiFetch(url: string, opts?: any) {
     await new Promise(res => setTimeout(res, 2500));
   }
   return fetch(url, opts);
+}
+
+
+function _suggestCategoryByText(title: string) {
+  const t = String(title || "").toLowerCase();
+  if (!t || t.length < 3) return null;
+  if (/диван|кресл|стол|стул|шкаф|кровать|комод|мебел|матрас|тумб|кухн/.test(t))
+    return { cat: "market", sub: "Мебель", label: "Рынок → Мебель" };
+  if (/дров|угол|сено|зерн|мёд|мед|картоф|мясо|молок|яйц|саженц|рассад/.test(t))
+    return { cat: "market", sub: "Продукты и фермерство", label: "Рынок" };
+  if (/двигат|мотор|акпп|мкпп|коробк|стойк|амортиз|бампер|фар[аыу]|крыл|капот|двер[ьи]|генератор|стартер|аккумулятор|шин[аы]|резин|диск|запчаст|разбор|привод|ступиц|колодк|радиатор/.test(t))
+    return { cat: "autoparts", sub: "Двигатель и трансмиссия", label: "Автозапчасти" };
+  if (/попутчик|подвез|доех|еду в|еду до|переда[мть] посылк|такси|межгород|пассажир/.test(t))
+    return { cat: "rides", sub: "Попутчики", label: "Попутчики и поездки" };
+  if (/экскаватор|трактор|манипулятор|эвакуатор|грузоперевоз|ремонт|сантех|электрик|вспаш|бурен|услуг/.test(t))
+    return { cat: "services", sub: "Спецтехника и грузовики", label: "Услуги и техника" };
+  if (/дом|участ|дач|квартир|гараж|аренд|сдам|сниму|земл|коттедж/.test(t))
+    return { cat: "realty", sub: "Дома и участки", label: "Недвижимость и земля" };
+  if (/даром|бесплатно|отдам|подарю|в добрые руки|котят|щенк/.test(t))
+    return { cat: "free", sub: "Отдам даром", label: "Отдам даром" };
+  return null;
 }
 
 export default function App() {
@@ -969,6 +990,23 @@ export default function App() {
 
             
             <TextInput value={addTitle} onChangeText={setAddTitle} placeholder="Заголовок объявления..." placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, marginBottom: 10 }]} />
+          {(() => {
+            const sg = _suggestCategoryByText(addTitle);
+            if (!sg || sg.cat === addCat) return null;
+            return (
+              <TouchableOpacity
+                onPress={() => { setAddCat(sg.cat); if (sg.sub) setAddSub(sg.sub); }}
+                style={{ backgroundColor: "rgba(14,165,233,0.14)", borderColor: "#0284C7", borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+              >
+                <Text style={{ color: "#38BDF8", fontSize: 12, flex: 1, paddingRight: 8 }}>
+                  Похоже, это подходит в раздел «{sg.label}». Переключить?
+                </Text>
+                <Text style={{ color: "#fff", backgroundColor: "#0284C7", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, fontSize: 12, fontWeight: "700" }}>
+                  Да
+                </Text>
+              </TouchableOpacity>
+            );
+          })()}
 
             {addCat.id !== "free" && (
               <TextInput value={addPrice} onChangeText={setAddPrice} placeholder="Цена в рублях (например: 500)" keyboardType="numeric" placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, marginBottom: 10 }]} />

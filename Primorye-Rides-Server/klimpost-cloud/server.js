@@ -1,4 +1,58 @@
 
+function _normalizeAllCategoriesAndUserPosts(db) {
+  if (!db || !Array.isArray(db.posts)) return;
+  const subCycle = [
+    "Двигатель и трансмиссия",
+    "Ходовая часть и тормоза",
+    "Кузов и оптика",
+    "Электрика и электроника",
+    "Шины и диски",
+    "Салон и расходники",
+    "Авто в разбор"
+  ];
+  let idx = 0;
+  for (const p of db.posts) {
+    if (!p) continue;
+    const t = String(p.title || "").toLowerCase();
+    // Перенос пользовательских объявлений в правильные разделы
+    if (/диван/.test(t)) {
+      p.cat = "market";
+      p.sub = "Мебель";
+      p.subCat = "Мебель";
+      continue;
+    }
+    if (/королл|corolla|запчаст/.test(t) && !String(p.id || "").startsWith("seed")) {
+      p.cat = "autoparts";
+      p.sub = "Двигатель и трансмиссия";
+      p.subCat = "Двигатель и трансмиссия";
+      continue;
+    }
+    if (/дров/.test(t)) {
+      p.cat = "market";
+      p.sub = "Топливо и дрова";
+      p.subCat = "Топливо и дрова";
+      continue;
+    }
+    // Распределяем все стартовые запчасти равномерно по 7 подразделам
+    if (p.cat === "autoparts" && String(p.id || "").startsWith("seed")) {
+      let chosenSub = p.sub;
+      if (/стойк|привод|тормоз/.test(t)) chosenSub = "Ходовая часть и тормоза";
+      else if (/бампер|фар|двер|кузов/.test(t)) chosenSub = "Кузов и оптика";
+      else if (/генератор|стартер|электр/.test(t)) chosenSub = "Электрика и электроника";
+      else if (/резин|шин|лить|диск/.test(t)) chosenSub = "Шины и диски";
+      else if (/аккумулятор|фильтр|салон/.test(t)) chosenSub = "Салон и расходники";
+      else if (/разбор|mark ii/.test(t)) chosenSub = "Авто в разбор";
+      else if (!chosenSub || chosenSub === "Двигатель и трансмиссия") {
+        chosenSub = subCycle[idx % subCycle.length];
+      }
+      idx++;
+      p.sub = chosenSub;
+      p.subCat = chosenSub;
+    }
+  }
+}
+
+
 async function _resolveExactHouseOrStreet(village, street, district) {
   const cleanVil = String(village || "").replace(/^(г\.|с\.|пгт\.|п\.|д\.)\s*/i, "").trim();
   const cleanStr = String(street || "").trim();
