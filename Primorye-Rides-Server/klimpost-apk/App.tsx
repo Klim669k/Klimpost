@@ -756,7 +756,7 @@ export default function App() {
         <View style={{ flex: 1 }}>
           {mapFilter && (
             <View style={{ backgroundColor: C.card, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: C.border }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: "800", flex: 1 }}>Раздел: {mapCat}).title || mapCat}</Text>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: "800", flex: 1 }}>Раздел: {({rides:"Попутчики",market:"Рынок",autoparts:"Автозапчасти",services:"Услуги и техника",realty:"Недвижимость",free:"Отдам даром",jobs:"Работа",lost:"Бюро находок",pets:"Животные",news:"Новости"} as any)[mapCat] || mapCat}</Text>
               <TouchableOpacity onPress={() => setMapFilter(null)} style={{ backgroundColor: C.bg, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: C.border }}>
                 <Text style={{ color: C.teal, fontSize: 12, fontWeight: "800" }}>Показать все на карте</Text>
               </TouchableOpacity>
