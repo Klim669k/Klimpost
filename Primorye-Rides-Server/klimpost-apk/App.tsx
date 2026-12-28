@@ -916,7 +916,7 @@ export default function App() {
             <View style={{ borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: C.border, backgroundColor: C.bg }}>
               <View style={{ height: 150 }}>
                 <WebView
-                  source={{ uri: SERVER_URL + "/map?cat=" + encodeURIComponent(mapCat || "") + "&focus=" + encodeURIComponent(activePost.village + (activePost.street ? (", " + activePost.street) + (activePost ? ("&id=" + encodeURIComponent(String(activePost.id || "")) + "&village=" + encodeURIComponent(String(activePost.village || ""))) : "") : "")) }}
+                  source={{ uri: SERVER_URL + "/map?cat=" + encodeURIComponent(mapCat || "") + (selDistrict && selDistrict !== "all" ? "&district=" + encodeURIComponent(String(selDistrict)) : "") + (selVillage && selVillage !== "all" ? "&village=" + encodeURIComponent(String(selVillage)) : "") + "&focus=" + encodeURIComponent(activePost.village + (activePost.street ? (", " + activePost.street) + (activePost ? ("&id=" + encodeURIComponent(String(activePost.id || "")) + "&village=" + encodeURIComponent(String(activePost.village || ""))) : "") : "")) }}
                   style={{ flex: 1 }}
                   scrollEnabled={false}
                 />
