@@ -1,4 +1,27 @@
 
+const _streetPinCache = new Map();
+async function _enrichPostsWithStreetCoords(db) {
+  if (!db || !Array.isArray(db.posts)) return;
+  for (const p of db.posts) {
+    if (!p || p.exactPin || (Number(p.lat) && Number(p.lon))) continue;
+    const st = String(p.street || "").trim();
+    const vil = String(p.village || "").trim();
+    if (!st || !vil) continue;
+    const key = vil + "|" + st;
+    if (_streetPinCache.has(key)) {
+      const c = _streetPinCache.get(key);
+      if (c) { p.lat = c.lat; p.lon = c.lon; p.exactPin = true; }
+      continue;
+    }
+    if (typeof _resolveExactHouseOrStreet === "function") {
+      const found = await _resolveExactHouseOrStreet(vil, st, p.district || "");
+      _streetPinCache.set(key, found || null);
+      if (found) { p.lat = found.lat; p.lon = found.lon; p.exactPin = true; }
+    }
+  }
+}
+
+
 const _houseTileCache = new Map();
 async function _handleHousesProxy(req, res, u) {
   res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" });
@@ -820,6 +843,7 @@ const server = http.createServer(async (req, res) => {
       }
     });
       if (typeof _normalizeAllCategoriesAndUserPosts === 'function') _normalizeAllCategoriesAndUserPosts(db);
+      await _enrichPostsWithStreetCoords(db);
   }
 
 if (req.url && req.url.startsWith("/api/messages") && req.method === "POST") {
