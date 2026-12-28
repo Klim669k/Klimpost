@@ -221,6 +221,7 @@ export default function App() {
   const [addDist, setAddDist] = useState("Михайловский район");
   const [addVil, setAddVil] = useState("с. Михайловка");
   const [addStreet, setAddStreet] = useState("");
+  const [addPromo, setAddPromo] = useState<"none" | "top" | "color" | "vip">("none");
 
   const returnPostRef = useRef<any>(null);
   const openedFromMapRef = useRef<boolean>(false);
@@ -1075,11 +1076,50 @@ export default function App() {
       <TouchableOpacity onPress={() => { const _chosen = String((typeof addVil !== "undefined" && addVil) || (typeof addDist !== "undefined" && addDist) || "Уссурийск"); setMapFilter({ cat: "all", sub: "Все", title: _chosen, focus: _chosen, village: _chosen, pick: 1 } as any); setTab("map"); }} style={{ backgroundColor: "#1e293b", borderWidth: 1, borderColor: "#2dd4bf", borderRadius: 12, paddingVertical: 11, alignItems: "center", marginBottom: 10 }}>
         <Text style={{ color: "#2dd4bf", fontWeight: "700", fontSize: 14 }}>📍 Указать точку на карте</Text>
       </TouchableOpacity>
+
+            <View style={{ backgroundColor: "#0f172a", borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: "#1e293b" }}>
+              <Text style={{ color: "#e2e8f0", fontWeight: "800", fontSize: 13, marginBottom: 8 }}>Продвижение при публикации (по желанию):</Text>
+              {[
+                { id: "none", label: "Обычное размещение", price: 0, color: "#94a3b8" },
+                { id: "top", label: "Поднять в ТОП", price: 100, color: "#38bdf8" },
+                { id: "color", label: "Выделить цветом", price: 100, color: "#f59e0b" },
+                { id: "vip", label: "Супер VIP (приклеить вверх)", price: 150, color: "#fbbf24" }
+              ].map((opt: any) => {
+                const active = addPromo === opt.id;
+                return (
+                  <TouchableOpacity
+                    key={opt.id}
+                    onPress={() => setAddPromo(opt.id)}
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      paddingVertical: 9,
+                      paddingHorizontal: 10,
+                      borderRadius: 9,
+                      marginBottom: 5,
+                      backgroundColor: active ? "#1e293b" : "transparent",
+                      borderWidth: 1,
+                      borderColor: active ? opt.color : "#1e293b"
+                    }}
+                  >
+                    <Text style={{ color: active ? "#ffffff" : "#cbd5e1", fontSize: 13, fontWeight: active ? "800" : "600" }}>
+                      {active ? "● " : "○ "}{opt.label}
+                    </Text>
+                    <Text style={{ color: opt.color, fontSize: 13, fontWeight: "800" }}>
+                      {opt.price > 0 ? "+" + opt.price + " ₽" : "0 ₽"}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
             <TouchableOpacity onPress={async () => {
               if (!user) return Alert.alert("Нужен вход", "Сначала войдите в Личный кабинет.");
               if (!addTitle.trim()) return Alert.alert("Заполните заголовок", "Укажите название объявления.");
-              const cost = addCat.id === "free" ? 0 : 30;
-              if ((user.balance || 0) < cost) return Alert.alert("Недостаточно средств", "Для публикации нужно 30 ₽.");
+              const promoCost = addPromo === "vip" ? 150 : (addPromo === "top" || addPromo === "color" ? 100 : 0);
+            const cost = (addCat.id === "free" ? 0 : 30) + promoCost;
+              if ((user.balance || 0) < cost) return Alert.alert("Недостаточно средств", `Для публикации нужно ${cost} ₽ (на балансе ${user.balance || 0} ₽).`);
               const updUser = { ...user, balance: user.balance - cost };
               setUser(updUser);
               await AsyncStorage.setItem("kp_user", JSON.stringify(updUser));
@@ -1095,6 +1135,12 @@ export default function App() {
         lat: pickCoords ? pickCoords.lat : undefined,
         lon: pickCoords ? pickCoords.lon : undefined,
         exactPin: Boolean(pickCoords),
+        isVip: addPromo === "vip",
+        vip: addPromo === "vip",
+        pinned: addPromo === "vip",
+        isHighlighted: addPromo === "color" || addPromo === "vip",
+        highlighted: addPromo === "color" || addPromo === "vip",
+        boostedAt: addPromo === "top" || addPromo === "vip" ? Date.now() : undefined,
                 carNum: addCar.trim(),
                 photos: addPhotos,
                 author: user.name || "Пользователь",
@@ -1106,12 +1152,12 @@ export default function App() {
               setPosts(nextPosts);
               await AsyncStorage.setItem("kp_posts", JSON.stringify(nextPosts));
               fetch(SERVER_URL + "/api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newPost) }).catch(() => {});
-              setAddTitle(""); setAddPrice(""); setAddDesc(""); setAddStreet(""); setPickCoords(null); setShowMapPicker(false); setAddPhotos([]);
+              setAddTitle(""); setAddPrice(""); setAddDesc(""); setAddStreet(""); setPickCoords(null); setAddPromo("none"); setShowMapPicker(false); setAddPhotos([]);
               setTab("feed");
-              Alert.alert("Опубликовано!", cost > 0 ? "Списано 30 ₽." : "Размещено бесплатно.");
+              Alert.alert("Опубликовано!", cost > 0 ? `Списано ${cost} ₽.` : "Размещено бесплатно.");
             }} style={{ backgroundColor: C.teal, paddingVertical: 15, borderRadius: 14, alignItems: "center" }}>
               <Text style={{ color: "#fff", fontWeight: "900", fontSize: 16 }}>
-                {addCat.id === "free" ? "Опубликовать бесплатно" : "Опубликовать за 30 ₽"}
+                {(() => { const total = (addCat.id === "free" ? 0 : 30) + (addPromo === "vip" ? 150 : (addPromo === "top" || addPromo === "color" ? 100 : 0)); return total === 0 ? "Опубликовать бесплатно" : `Опубликовать за ${total} ₽`; })()}
               </Text>
             </TouchableOpacity>
             <View style={{ height: 200 }} />
