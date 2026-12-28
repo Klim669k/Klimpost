@@ -941,7 +941,7 @@ export default function App() {
             <Text style={{ color: C.sub, fontSize: 13 }}>Пожаловаться на объявление</Text>
           </TouchableOpacity>
 
-            {String(user?.phone || "").replace(/\D/g, "") === "79188928069" && activePost && (
+            {String(user && user.phone ? user.phone : "").replace(/\D/g, "") === "79188928069" && activePost ? (
               <View style={{ marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: "#1f1216", borderWidth: 1, borderColor: "#7f1d1d" }}>
                 <Text style={{ color: "#fca5a5", fontWeight: "900", fontSize: 12, marginBottom: 8 }}>ПАНЕЛЬ АДМИНИСТРАТОРА (МОДЕРАЦИЯ)</Text>
                 <TouchableOpacity
@@ -962,54 +962,54 @@ export default function App() {
                   ])}
                   style={{ backgroundColor: "#991b1b", paddingVertical: 10, borderRadius: 9, alignItems: "center", marginBottom: 8 }}
                 >
-                  <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>🗑 Удалить объявление (Админ)</Text>
+                  <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>Удалить объявление (Админ)</Text>
                 </TouchableOpacity>
-                {activePost.phone ? (
+                {Boolean(activePost.phone) ? (
                   <View style={{ flexDirection: "row" }}>
                     <TouchableOpacity
-                      onPress={() => Alert.alert("Заморозить аккаунт?", "Все объявления автора (" + activePost.phone + ") будут скрыты на время проверки.", [
+                      onPress={() => Alert.alert("Заморозить аккаунт?", "Все объявления автора (" + String(activePost.phone) + ") будут скрыты на время проверки.", [
                         { text: "Отмена", style: "cancel" },
                         { text: "Заморозить", onPress: async () => {
                           try {
                             await fetch(SERVER_URL + "/api/admin/blacklist", {
                               method: "POST",
                               headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ adminPhone: "79188928069", targetPhone: activePost.phone, mode: "freeze" })
+                              body: JSON.stringify({ adminPhone: "79188928069", targetPhone: String(activePost.phone), mode: "freeze" })
                             });
                             setPosts((prev: any[]) => prev.filter((x: any) => String(x.phone || "").replace(/\D/g, "") !== String(activePost.phone || "").replace(/\D/g, "")));
                             setActivePost(null);
-                            Alert.alert("Заморожено", "Аккаунт " + activePost.phone + " заморожен на проверку.");
+                            Alert.alert("Заморожено", "Аккаунт " + String(activePost.phone) + " заморожен на проверку.");
                           } catch (e) { Alert.alert("Ошибка", "Нет связи с сервером."); }
                         }}
                       ])}
                       style={{ flex: 1, marginRight: 8, backgroundColor: "#92400e", paddingVertical: 10, borderRadius: 9, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#fef3c7", fontWeight: "800", fontSize: 12 }}>❄️ Заморозить аккаунт</Text>
+                      <Text style={{ color: "#fef3c7", fontWeight: "800", fontSize: 12 }}>Заморозить аккаунт</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      onPress={() => Alert.alert("Заблокировать навсегда?", "Аккаунт " + activePost.phone + " будет заблокирован, а все его посты скрыты.", [
+                      onPress={() => Alert.alert("Заблокировать навсегда?", "Аккаунт " + String(activePost.phone) + " будет заблокирован, а все его посты скрыты.", [
                         { text: "Отмена", style: "cancel" },
                         { text: "Заблокировать", style: "destructive", onPress: async () => {
                           try {
                             await fetch(SERVER_URL + "/api/admin/blacklist", {
                               method: "POST",
                               headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ adminPhone: "79188928069", targetPhone: activePost.phone, mode: "ban" })
+                              body: JSON.stringify({ adminPhone: "79188928069", targetPhone: String(activePost.phone), mode: "ban" })
                             });
                             setPosts((prev: any[]) => prev.filter((x: any) => String(x.phone || "").replace(/\D/g, "") !== String(activePost.phone || "").replace(/\D/g, "")));
                             setActivePost(null);
-                            Alert.alert("Заблокировано", "Аккаунт " + activePost.phone + " заблокирован.");
+                            Alert.alert("Заблокировано", "Аккаунт " + String(activePost.phone) + " заблокирован.");
                           } catch (e) { Alert.alert("Ошибка", "Нет связи с сервером."); }
                         }}
                       ])}
                       style={{ flex: 1, backgroundColor: "#7f1d1d", paddingVertical: 10, borderRadius: 9, alignItems: "center" }}
                     >
-                      <Text style={{ color: "#fecaca", fontWeight: "800", fontSize: 12 }}>🚫 Заблокировать</Text>
+                      <Text style={{ color: "#fecaca", fontWeight: "800", fontSize: 12 }}>Заблокировать</Text>
                     </TouchableOpacity>
                   </View>
                 ) : null}
               </View>
-            )}
+            ) : null}
 
           <View style={{ height: 90 }} />
         <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
