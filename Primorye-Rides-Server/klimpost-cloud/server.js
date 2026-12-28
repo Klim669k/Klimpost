@@ -876,6 +876,7 @@ if (req.url && req.url.startsWith("/api/posts/manage") && req.method === "POST")
         if (d.action === "edit") { if (d.title) post.title = String(d.title); if (d.price) post.price = String(d.price); if (d.desc !== undefined) post.desc = String(d.desc); if (Array.isArray(d.photos) && d.photos.length > 0) post.photos = _normalizeUserPhotos(d.photos); }
         if (d.action === "bump") { post.createdAt = now; post.expiresAt = now + ttl; post.status = "active"; post.bumped = true; post.bumpedUntil = now + 3 * 24 * 60 * 60 * 1000; }
         if (d.action === "archive") { post.status = "archived"; }
+        if (d.action === "delete") { const isAdm = String(d.adminPhone || "").replace(/\D/g, "") === "79188928069"; if (isAdm) { db.posts = (db.posts || []).filter(x => String(x.id) !== String(d.postId)); } else { post.status = "archived"; } }
         if (d.action === "restore") { post.status = "active"; post.createdAt = now; post.expiresAt = now + ttl; }
         if (d.action === "color" || d.action === "highlight") { post.colored = true; post.color = true; }
         if (d.action === "vip") { post.vip = true; post.vipUntil = now + 7 * 24 * 60 * 60 * 1000; }
