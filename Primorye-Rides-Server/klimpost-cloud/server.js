@@ -544,7 +544,6 @@ function _applyBalanceOnce(phone, delta, txKey) {
       password: "",
       balance: 50,
         welcomeBonusGiven: true,
-        welcomeMessage: "Подарочные 50 ₽ за регистрацию уже на вашем счёте! Выложите своё первое объявление прямо сейчас.",
       createdAt: Date.now()
     });
   }
