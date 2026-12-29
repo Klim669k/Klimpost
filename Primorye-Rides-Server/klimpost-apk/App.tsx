@@ -206,6 +206,7 @@ export default function App() {
 
   const [activePost, setActivePost] = useState<any>(null);
   const [photoIdx, setPhotoIdx] = useState<number>(0);
+  const [fullPhotoOpen, setFullPhotoOpen] = useState<boolean>(false);
   const [editPostMode, setEditPostMode] = useState(false);
   const [edTitle, setEdTitle] = useState("");
   const [edPrice, setEdPrice] = useState("");
@@ -834,7 +835,7 @@ export default function App() {
             {Array.isArray(activePost.photos) && activePost.photos.length > 0 && (
               <View style={{ marginBottom: 12 }}>
                 <View style={{ position: "relative", borderRadius: 14, overflow: "hidden", backgroundColor: "#0B1120" }}>
-                  <Image source={{ uri: activePost.photos[photoIdx] || activePost.photos[0] }} style={{ width: "100%", height: 240 }} resizeMode="cover" />
+                  <TouchableOpacity activeOpacity={0.92} onPress={() => setFullPhotoOpen(true)}><Image source={{ uri: activePost.photos[photoIdx] || activePost.photos[0] }} style={{ width: "100%", height: 240 }} resizeMode="cover" /></TouchableOpacity>
                   {activePost.photos.length > 1 && (
                     <View style={{ position: "absolute", top: 100, left: 8, right: 8, flexDirection: "row", justifyContent: "space-between" }}>
                       <TouchableOpacity onPress={() => setPhotoIdx(i => (i > 0 ? i - 1 : activePost.photos.length - 1))} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
@@ -2013,7 +2014,51 @@ export default function App() {
             );
           })()}
         </View>
-      </View>) : null}
+      
+      {fullPhotoOpen && activePost && Array.isArray(activePost.photos) && activePost.photos.length > 0 ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#000000", zIndex: 9999, justifyContent: "center" }}>
+          <View style={{ position: "absolute", top: 38, left: 16, right: 16, zIndex: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <View style={{ backgroundColor: "rgba(15,23,42,0.8)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 }}>
+              <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 14 }}>
+                {(photoIdx + 1)} / {activePost.photos.length}
+              </Text>
+            </View>
+            <TouchableOpacity onPress={() => setFullPhotoOpen(false)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(15,23,42,0.85)", alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="close" size={24} color="#ffffff" />
+            </TouchableOpacity>
+          </View>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            contentOffset={{ x: photoIdx * Dimensions.get("window").width, y: 0 }}
+            onMomentumScrollEnd={(e: any) => {
+              const w = Dimensions.get("window").width || 1;
+              const next = Math.round((e.nativeEvent.contentOffset.x || 0) / w);
+              if (next >= 0 && next < activePost.photos.length) setPhotoIdx(next);
+            }}
+          >
+            {activePost.photos.map((uri: string, i: number) => (
+              <View key={i} style={{ width: Dimensions.get("window").width, height: "100%", justifyContent: "center", alignItems: "center" }}>
+                <Image source={{ uri }} style={{ width: "100%", height: "82%" }} resizeMode="contain" />
+              </View>
+            ))}
+          </ScrollView>
+          {activePost.photos.length > 1 ? (
+            <View style={{ position: "absolute", bottom: 44, left: 20, right: 20, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <TouchableOpacity onPress={() => setPhotoIdx((i: number) => (i > 0 ? i - 1 : activePost.photos.length - 1))} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(30,41,59,0.85)", alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="chevron-back" size={26} color="#ffffff" />
+              </TouchableOpacity>
+              <Text style={{ color: "#94a3b8", fontSize: 12, fontWeight: "700" }}>Листайте влево или вправо</Text>
+              <TouchableOpacity onPress={() => setPhotoIdx((i: number) => (i + 1) % activePost.photos.length)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(30,41,59,0.85)", alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="chevron-forward" size={26} color="#ffffff" />
+              </TouchableOpacity>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+    </View>) : null}
       {zoomPhoto ? (
         <TouchableOpacity
           activeOpacity={1}
