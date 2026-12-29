@@ -546,7 +546,7 @@ export default function App() {
 
       {/* ВЕРХНЯЯ ШАПКА 1-В-1 КАК НА ВАШЕМ СКРИНШОТЕ */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: (StatusBar.currentHeight || 30) + 8, paddingBottom: 36, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.border }}>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <TouchableOpacity onPress={() => setDrawerOpen(true)} style={{ padding: 2 }}>
             <Ionicons name="menu" size={26} color={C.text} />
           </TouchableOpacity>
@@ -559,7 +559,7 @@ export default function App() {
           </View>
         </View>
 
-        <TouchableOpacity onPress={() => { setStepDist(null); setLocSearch(""); setLocModal(true); }} style={{ flexDirection: "row", alignItems: "center", backgroundColor: C.bg, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: C.border, maxWidth: 165 }}>
+        <TouchableOpacity onPress={() => { setStepDist(null); setLocSearch(""); setLocModal(true); }} style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: C.bg, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: C.border, maxWidth: 165 }}>
           <Ionicons name="location" size={14} color={C.teal} />
           <Text style={{ color: C.text, fontSize: 12, fontWeight: "800" }} numberOfLines={1}>
             {selVil ? selVil : selDist}
@@ -595,7 +595,7 @@ export default function App() {
 
             <Text style={{ color: C.text, fontSize: 18, fontWeight: "900", marginBottom: 10 }}>Разделы объявлений</Text>
 
-            <View style={{ marginBottom: 16 }}>
+            <View style={{ gap: 9, marginBottom: 16 }}>
               <TouchableOpacity
                 onPress={() => { setSelCat({ id: "all", title: "Все объявления", subs: ["Все"] }); setSelSub("Все"); setCatSearchQ(""); setShowSubList(false); setSubView("cat"); }}
                 style={{ flexDirection: "row", alignItems: "center", backgroundColor: C.card, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: C.teal }}
@@ -630,7 +630,7 @@ export default function App() {
             {/* ЗАГОЛОВОК И ВЫПАДАЮЩАЯ СОРТИРОВКА КАК НА FARPOST */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <Text style={{ color: C.text, fontSize: 17, fontWeight: "900" }}>Свежие объявления ({feedPosts.length})</Text>
-              <TouchableOpacity onPress={() => setSortOpen(!sortOpen)} style={{ flexDirection: "row", alignItems: "center", backgroundColor: C.card, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
+              <TouchableOpacity onPress={() => setSortOpen(!sortOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: C.card, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
                 <Ionicons name="swap-vertical" size={14} color={C.teal} />
                 <Text style={{ color: C.text, fontSize: 12, fontWeight: "800" }}>
                   {sortMode === "new" ? "Сначала новые" : (sortMode === "cheap" ? "Дешевле" : "Дороже")}
@@ -663,7 +663,7 @@ export default function App() {
                     ))}
                   <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
                 )}
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                   <Text style={{ color: (p.highlight || p.vip) ? "#0F172A" : C.text, fontWeight: "900", fontSize: 16, flex: 1 }}>{p.title}</Text>
                   <TouchableOpacity onPress={() => toggleFav(p.id)}>
                     <Ionicons name={favIds.includes(p.id) ? "star" : "star-outline"} size={22} color={favIds.includes(p.id) ? "#F59E0B" : C.sub} />
@@ -681,7 +681,7 @@ export default function App() {
       {/* ЭКРАН ВЫБРАННОГО РАЗДЕЛА */}
       {subView === "cat" && (
         <ScrollView style={{ flex: 1, padding: 14 }} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => { if (!showSubList) setShowSubList(true); else setSubView("none"); }} style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
+          <TouchableOpacity onPress={() => { if (!showSubList) setShowSubList(true); else setSubView("none"); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 }}>
             <Ionicons name="arrow-back" size={22} color={C.text} />
             <Text style={{ color: C.text, fontSize: 16, fontWeight: "800" }}>Назад</Text>
           </TouchableOpacity>
@@ -691,7 +691,7 @@ export default function App() {
           </Text>
 
           {showSubList ? (
-            <View style={{}}>
+            <View style={{ gap: 8 }}>
               {(selCat.subs || ["Все"]).map((sub: string) => (
                 <TouchableOpacity key={sub} onPress={() => { setSelSub(sub); setShowSubList(false); }} style={{ backgroundColor: C.card, padding: 15, borderRadius: 14, borderWidth: 1, borderColor: C.border, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>{sub}</Text>
@@ -704,14 +704,14 @@ export default function App() {
               <TextInput value={catSearchQ} onChangeText={setCatSearchQ} placeholder={"Что будем искать в «" + (selSub !== "Все" ? selSub : selCat.title) + "»?"} placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, marginBottom: 10 }]} />
 
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                <TouchableOpacity onPress={() => setSortOpen(!sortOpen)} style={{ flexDirection: "row", alignItems: "center", backgroundColor: C.card, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
+                <TouchableOpacity onPress={() => setSortOpen(!sortOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: C.card, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
                   <Ionicons name={sortOpen ? "chevron-up" : "chevron-down"} size={15} color={C.teal} />
                   <Text style={{ color: C.text, fontSize: 12, fontWeight: "800" }}>
                     {sortMode === "new" ? "По актуальности" : (sortMode === "cheap" ? "Сначала дешёвые" : "Сначала дорогие")}
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity onPress={() => { setMapCat(selCat ? String(selCat.id || "") : "");  setMapFilter({ cat: selCat.id, sub: selSub, title: selSub !== "Все" ? (selCat.title + " • " + selSub) : selCat.title }); setSubView("none"); setTab("map"); }} style={{ flexDirection: "row", alignItems: "center", backgroundColor: C.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: C.teal }}>
+                <TouchableOpacity onPress={() => { setMapCat(selCat ? String(selCat.id || "") : "");  setMapFilter({ cat: selCat.id, sub: selSub, title: selSub !== "Все" ? (selCat.title + " • " + selSub) : selCat.title }); setSubView("none"); setTab("map"); }} style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: C.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: C.teal }}>
                   <Ionicons name="location-outline" size={16} color={C.teal} />
                   <Text style={{ color: C.teal, fontSize: 13, fontWeight: "900" }}>На карте</Text>
                 </TouchableOpacity>
@@ -780,7 +780,7 @@ export default function App() {
               else if (prevView === "favs") setSubView("favs");
               else if (prevView === "map") { setSubView("none"); setTab("map"); }
               else { setSubView("none"); setTab("feed"); setTimeout(() => feedRef.current?.scrollTo({ y: feedY.current, animated: false }), 30); }
-            }} style={{ flexDirection: "row", alignItems: "center" }}>
+            }} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Ionicons name="arrow-back" size={22} color={C.text} />
               <Text style={{ color: C.text, fontWeight: "800", fontSize: 16 }}>{prevView === "map" ? "Назад на карту" : "Назад"}</Text>
             </TouchableOpacity>
@@ -820,12 +820,12 @@ export default function App() {
           <View style={{ backgroundColor: C.card, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: C.border }}>
             <Text style={{ color: C.text, fontSize: 21, fontWeight: "900", lineHeight: 26 }}>{activePost.title}</Text>
 
-            <View style={{ flexDirection: "row", marginTop: 10, marginBottom: 12 }}>
-              <TouchableOpacity onPress={() => toggleFav(activePost.id)} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: C.bg, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 10, marginBottom: 12 }}>
+              <TouchableOpacity onPress={() => toggleFav(activePost.id)} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: C.bg, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
                 <Ionicons name={favIds.includes(activePost.id) ? "star" : "star-outline"} size={17} color={favIds.includes(activePost.id) ? "#F59E0B" : C.text} />
                 <Text style={{ color: C.text, fontSize: 12, fontWeight: "800" }}>{favIds.includes(activePost.id) ? "В избранном" : "Избранное"}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => Share.share({ message: activePost.title + " — " + activePost.price + " (" + activePost.village + ") в Климпост" })} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: C.bg, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
+              <TouchableOpacity onPress={() => Share.share({ message: activePost.title + " — " + activePost.price + " (" + activePost.village + ") в Климпост" })} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: C.bg, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
                 <Ionicons name="share-social-outline" size={17} color={C.text} />
                 <Text style={{ color: C.text, fontSize: 12, fontWeight: "800" }}>Поделиться</Text>
               </TouchableOpacity>
@@ -872,7 +872,7 @@ export default function App() {
                 </Text>
               </TouchableOpacity>
             </View>
-            <View style={{ marginBottom: 12 }}>
+            <View style={{ gap: 6, marginBottom: 12 }}>
               <View style={{ flexDirection: "row" }}>
                 <Text style={{ color: C.sub, width: 125, fontSize: 13 }}>Подраздел</Text>
                 <Text style={{ color: C.text, flex: 1, fontSize: 13, fontWeight: "700" }}>{activePost.sub || "Общее"}</Text>
@@ -897,17 +897,17 @@ export default function App() {
 
             <Text style={{ color: C.text, fontSize: 15, lineHeight: 22, marginBottom: 14 }}>{activePost.desc || "Подробности по телефону."}</Text>
 
-            <TouchableOpacity onPress={() => { if (!user) { setSubView("none"); setTab("cab"); return; } Linking.openURL("tel:+" + fmtPhone(activePost.phone)); }} style={{ backgroundColor: C.green, paddingVertical: 14, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "center" }}>
+            <TouchableOpacity onPress={() => { if (!user) { setSubView("none"); setTab("cab"); return; } Linking.openURL("tel:+" + fmtPhone(activePost.phone)); }} style={{ backgroundColor: C.green, paddingVertical: 14, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 8 }}>
               <Ionicons name="call" size={18} color="#fff" />
               <Text style={{ color: "#fff", fontWeight: "900", fontSize: 15 }}>{user ? ("Позвонить • " + prettyPhone(activePost.phone)) : "Показать телефон"}</Text>
             </TouchableOpacity>
 
-            <View style={{ flexDirection: "row", marginTop: 8, marginBottom: 14 }}>
-              <TouchableOpacity onPress={() => { if (!user) { setSubView("none"); setTab("cab"); return; } Linking.openURL("https://" + waHost + "/" + fmtPhone(activePost.phone)).catch(() => Alert.alert("Ошибка", "WhatsApp не установлен")); }} style={{ flex: 1, backgroundColor: "#16A34A", paddingVertical: 13, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "center" }}>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 8, marginBottom: 14 }}>
+              <TouchableOpacity onPress={() => { if (!user) { setSubView("none"); setTab("cab"); return; } Linking.openURL("https://" + waHost + "/" + fmtPhone(activePost.phone)).catch(() => Alert.alert("Ошибка", "WhatsApp не установлен")); }} style={{ flex: 1, backgroundColor: "#16A34A", paddingVertical: 13, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 6 }}>
                 <Ionicons name="logo-whatsapp" size={18} color="#fff" />
                 <Text style={{ color: "#fff", fontWeight: "900", fontSize: 14 }}>WhatsApp</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => { if (!user) { setSubView("none"); setTab("cab"); return; } Linking.openURL("https://" + tgHost + "/+" + fmtPhone(activePost.phone)).catch(() => Alert.alert("Ошибка", "Telegram не установлен")); }} style={{ flex: 1, backgroundColor: "#0284C7", paddingVertical: 13, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "center" }}>
+              <TouchableOpacity onPress={() => { if (!user) { setSubView("none"); setTab("cab"); return; } Linking.openURL("https://" + tgHost + "/+" + fmtPhone(activePost.phone)).catch(() => Alert.alert("Ошибка", "Telegram не установлен")); }} style={{ flex: 1, backgroundColor: "#0284C7", paddingVertical: 13, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 6 }}>
                 <Ionicons name="paper-plane" size={18} color="#fff" />
                 <Text style={{ color: "#fff", fontWeight: "900", fontSize: 14 }}>Telegram</Text>
               </TouchableOpacity>
@@ -936,94 +936,13 @@ export default function App() {
               { text: "Неактуально / Продано", onPress: () => { fetch(SERVER_URL + "/api/posts/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: activePost.id, title: activePost.title, reason: "Неактуально", reporterPhone: user ? user.phone : "Гость" }) }).catch(() => {}); Alert.alert("Спасибо", "Жалоба отправлена."); } },
               { text: "Спам / Мошенники", onPress: () => { fetch(SERVER_URL + "/api/posts/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: activePost.id, title: activePost.title, reason: "Спам / Мошенники", reporterPhone: user ? user.phone : "Гость" }) }).catch(() => {}); Alert.alert("Спасибо", "Жалоба отправлена."); } }
             ]);
-          }} style={{ marginTop: 16, alignItems: "center", flexDirection: "row", justifyContent: "center" }}>
+          }} style={{ marginTop: 16, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 6 }}>
             <Ionicons name="flag-outline" size={15} color={C.sub} />
             <Text style={{ color: C.sub, fontSize: 13 }}>Пожаловаться на объявление</Text>
           </TouchableOpacity>
-{user&&String(user.phone||"").replace(/\D/g,"")==="79188928069"&&activePost?(<View style={{marginTop:12,padding:12,borderRadius:12,backgroundColor:"#1f1216",borderWidth:1,borderColor:"#7f1d1d"}}><Text style={{color:"#fca5a5",fontWeight:"900",fontSize:12,marginBottom:8}}>ПАНЕЛЬ АДМИНИСТРАТОРА</Text><TouchableOpacity onPress={()=>Alert.alert("Удалить?","Удалить объявление навсегда?",[{text:"Отмена",style:"cancel"},{text:"Удалить",style:"destructive",onPress:async()=>{try{await fetch(SERVER_URL+"/api/posts/manage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({postId:activePost.id,action:"delete",adminPhone:"79188928069"})});setPosts((prev:any[])=>prev.filter((x:any)=>String(x.id)!==String(activePost.id)));setActivePost(null);Alert.alert("Готово","Удалено.");}catch(e){Alert.alert("Ошибка","Нет связи.");}}}])} style={{backgroundColor:"#991b1b",paddingVertical:10,borderRadius:9,alignItems:"center",marginBottom:8}}><Text style={{color:"#fff",fontWeight:"800",fontSize:13}}>Удалить объявление</Text></TouchableOpacity>{activePost.phone?(<View style={{flexDirection:"row"}}><TouchableOpacity onPress={()=>Alert.alert("Заморозить?","Скрыть посты автора на проверку?",[{text:"Отмена",style:"cancel"},{text:"Заморозить",onPress:async()=>{try{await fetch(SERVER_URL+"/api/admin/blacklist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({adminPhone:"79188928069",targetPhone:String(activePost.phone),mode:"freeze"})});setPosts((prev:any[])=>prev.filter((x:any)=>String(x.phone||"").replace(/\D/g,"")!==String(activePost.phone).replace(/\D/g,"")));setActivePost(null);Alert.alert("Заморожено","Аккаунт заморожен.");}catch(e){Alert.alert("Ошибка","Нет связи.");}}}])} style={{flex:1,marginRight:8,backgroundColor:"#92400e",paddingVertical:10,borderRadius:9,alignItems:"center"}}><Text style={{color:"#fef3c7",fontWeight:"800",fontSize:12}}>Заморозить</Text></TouchableOpacity><TouchableOpacity onPress={()=>Alert.alert("Заблокировать?","Заблокировать навсегда?",[{text:"Отмена",style:"cancel"},{text:"Заблокировать",style:"destructive",onPress:async()=>{try{await fetch(SERVER_URL+"/api/admin/blacklist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({adminPhone:"79188928069",targetPhone:String(activePost.phone),mode:"ban"})});setPosts((prev:any[])=>prev.filter((x:any)=>String(x.phone||"").replace(/\D/g,"")!==String(activePost.phone).replace(/\D/g,"")));setActivePost(null);Alert.alert("Заблокировано","Аккаунт заблокирован.");}catch(e){Alert.alert("Ошибка","Нет связи.");}}}])} style={{flex:1,backgroundColor:"#7f1d1d",paddingVertical:10,borderRadius:9,alignItems:"center"}}><Text style={{color:"#fecaca",fontWeight:"800",fontSize:12}}>Заблокировать</Text></TouchableOpacity></View>):null}</View>):null}
-            {user && String(user.phone || "").replace(/\D/g, "") === "79188928069" && activePost ? (
-              <View style={{ marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: "#1f1216", borderWidth: 1, borderColor: "#7f1d1d" }}>
-                <Text style={{ color: "#fca5a5", fontWeight: "900", fontSize: 12, marginBottom: 8 }}>ПАНЕЛЬ АДМИНИСТРАТОРА</Text>
-                <TouchableOpacity
-                  onPress={() => {
-                    Alert.alert("Удалить?", "Удалить объявление навсегда?", [
-                      { text: "Отмена", style: "cancel" },
-                      { text: "Удалить", style: "destructive", onPress: async () => {
-                        try {
-                          await fetch(SERVER_URL + "/api/posts/manage", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ postId: activePost.id, action: "delete", adminPhone: "79188928069" })
-                          });
-                          setPosts((prev: any[]) => prev.filter((x: any) => String(x.id) !== String(activePost.id)));
-                          setActivePost(null);
-                          Alert.alert("Готово", "Объявление удалено.");
-                        } catch (e) {
-                          Alert.alert("Ошибка", "Нет связи с сервером.");
-                        }
-                      }}
-                    ]);
-                  }}
-                  style={{ backgroundColor: "#991b1b", paddingVertical: 10, borderRadius: 9, alignItems: "center", marginBottom: 8 }}
-                >
-                  <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 13 }}>Удалить объявление</Text>
-                </TouchableOpacity>
-                {activePost.phone ? (
-                  <View style={{ flexDirection: "row" }}>
-                    <TouchableOpacity
-                      onPress={() => {
-                        Alert.alert("Заморозить?", "Скрыть объявления автора (" + activePost.phone + ") на проверку?", [
-                          { text: "Отмена", style: "cancel" },
-                          { text: "Заморозить", onPress: async () => {
-                            try {
-                              await fetch(SERVER_URL + "/api/admin/blacklist", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ adminPhone: "79188928069", targetPhone: String(activePost.phone), mode: "freeze" })
-                              });
-                              setPosts((prev: any[]) => prev.filter((x: any) => String(x.phone || "").replace(/\D/g, "") !== String(activePost.phone).replace(/\D/g, "")));
-                              setActivePost(null);
-                              Alert.alert("Заморожено", "Аккаунт заморожен на проверку.");
-                            } catch (e) {
-                              Alert.alert("Ошибка", "Нет связи с сервером.");
-                            }
-                          }}
-                        ]);
-                      }}
-                      style={{ flex: 1, marginRight: 8, backgroundColor: "#92400e", paddingVertical: 10, borderRadius: 9, alignItems: "center" }}
-                    >
-                      <Text style={{ color: "#fef3c7", fontWeight: "800", fontSize: 12 }}>Заморозить аккаунт</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => {
-                        Alert.alert("Заблокировать?", "Заблокировать аккаунт " + activePost.phone + " навсегда?", [
-                          { text: "Отмена", style: "cancel" },
-                          { text: "Заблокировать", style: "destructive", onPress: async () => {
-                            try {
-                              await fetch(SERVER_URL + "/api/admin/blacklist", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ adminPhone: "79188928069", targetPhone: String(activePost.phone), mode: "ban" })
-                              });
-                              setPosts((prev: any[]) => prev.filter((x: any) => String(x.phone || "").replace(/\D/g, "") !== String(activePost.phone).replace(/\D/g, "")));
-                              setActivePost(null);
-                              Alert.alert("Заблокировано", "Аккаунт заблокирован.");
-                            } catch (e) {
-                              Alert.alert("Ошибка", "Нет связи с сервером.");
-                            }
-                          }}
-                        ]);
-                      }}
-                      style={{ flex: 1, backgroundColor: "#7f1d1d", paddingVertical: 10, borderRadius: 9, alignItems: "center" }}
-                    >
-                      <Text style={{ color: "#fecaca", fontWeight: "800", fontSize: 12 }}>Заблокировать</Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-</ScrollView>
+{user&&String(user.phone||"").indexOf("9188928069")!==-1&&activePost?(<View style={{marginTop:12,padding:12,borderRadius:12,backgroundColor:"#1f1216",borderWidth:1,borderColor:"#7f1d1d"}}><Text style={{color:"#fca5a5",fontWeight:"900",fontSize:12,marginBottom:8}}>ПАНЕЛЬ АДМИНИСТРАТОРА</Text><TouchableOpacity onPress={()=>Alert.alert("Удалить?","Удалить объявление навсегда?",[{text:"Отмена",style:"cancel"},{text:"Удалить",style:"destructive",onPress:async()=>{try{await fetch(SERVER_URL+"/api/posts/manage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({postId:activePost.id,action:"delete",adminPhone:"79188928069"})});setPosts((prev:any[])=>prev.filter((x:any)=>String(x.id)!==String(activePost.id)));setActivePost(null);Alert.alert("Готово","Удалено.");}catch(e){Alert.alert("Ошибка","Нет связи.");}}}])} style={{backgroundColor:"#991b1b",paddingVertical:10,borderRadius:9,alignItems:"center",marginBottom:8}}><Text style={{color:"#fff",fontWeight:"800",fontSize:13}}>Удалить объявление</Text></TouchableOpacity>{activePost.phone?(<View style={{flexDirection:"row"}}><TouchableOpacity onPress={()=>Alert.alert("Заморозить?","Скрыть посты автора на проверку?",[{text:"Отмена",style:"cancel"},{text:"Заморозить",onPress:async()=>{try{await fetch(SERVER_URL+"/api/admin/blacklist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({adminPhone:"79188928069",targetPhone:String(activePost.phone),mode:"freeze"})});setPosts((prev:any[])=>prev.filter((x:any)=>String(x.phone||"")!==String(activePost.phone)));setActivePost(null);Alert.alert("Заморожено","Аккаунт заморожен.");}catch(e){Alert.alert("Ошибка","Нет связи.");}}}])} style={{flex:1,marginRight:8,backgroundColor:"#92400e",paddingVertical:10,borderRadius:9,alignItems:"center"}}><Text style={{color:"#fef3c7",fontWeight:"800",fontSize:12}}>Заморозить</Text></TouchableOpacity><TouchableOpacity onPress={()=>Alert.alert("Заблокировать?","Заблокировать навсегда?",[{text:"Отмена",style:"cancel"},{text:"Заблокировать",style:"destructive",onPress:async()=>{try{await fetch(SERVER_URL+"/api/admin/blacklist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({adminPhone:"79188928069",targetPhone:String(activePost.phone),mode:"ban"})});setPosts((prev:any[])=>prev.filter((x:any)=>String(x.phone||"")!==String(activePost.phone)));setActivePost(null);Alert.alert("Заблокировано","Аккаунт заблокирован.");}catch(e){Alert.alert("Ошибка","Нет связи.");}}}])} style={{flex:1,backgroundColor:"#7f1d1d",paddingVertical:10,borderRadius:9,alignItems:"center"}}><Text style={{color:"#fecaca",fontWeight:"800",fontSize:12}}>Заблокировать</Text></TouchableOpacity></View>):null}</View>):null}
+          <View style={{ height: 90 }} />
+        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
       )}
 
       {/* ПОДАТЬ ОБЪЯВЛЕНИЕ */}
@@ -1250,7 +1169,7 @@ export default function App() {
       {/* ИЗБРАННОЕ С ФОТО */}
       {subView === "favs" && (
         <ScrollView style={{ flex: 1, padding: 14 }}>
-          <TouchableOpacity onPress={() => setSubView("none")} style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
+          <TouchableOpacity onPress={() => setSubView("none")} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 }}>
             <Ionicons name="arrow-back" size={22} color={C.text} />
             <Text style={{ color: C.text, fontSize: 20, fontWeight: "900" }}>Избранное ({favIds.length})</Text>
           </TouchableOpacity>
@@ -1275,7 +1194,7 @@ export default function App() {
       {/* ПОДПИСКИ */}
       {subView === "subs" && (
         <ScrollView style={{ flex: 1, padding: 14 }}>
-          <TouchableOpacity onPress={() => setSubView("none")} style={{ flexDirection: "row", alignItems: "center", marginBottom: 14 }}>
+          <TouchableOpacity onPress={() => setSubView("none")} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 14 }}>
             <Ionicons name="arrow-back" size={22} color={C.text} />
             <Text style={{ color: C.text, fontSize: 20, fontWeight: "900" }}>Мои подписки ({subPhones.length})</Text>
           </TouchableOpacity>
@@ -1306,7 +1225,7 @@ export default function App() {
       {/* ПРАВИЛА СЕРВИСА */}
       {subView === "rules" && (
         <ScrollView style={{ flex: 1, padding: 14 }}>
-          <TouchableOpacity onPress={() => setSubView("none")} style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
+          <TouchableOpacity onPress={() => setSubView("none")} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 }}>
             <Ionicons name="arrow-back" size={22} color={C.text} />
             <Text style={{ color: C.text, fontSize: 20, fontWeight: "900" }}>Правила Климпост</Text>
           </TouchableOpacity>
@@ -1329,7 +1248,7 @@ export default function App() {
 
             {user ? (
               <View style={{ backgroundColor: C.card, padding: 14, borderRadius: 20, borderWidth: 1, borderColor: C.border, marginBottom: 14 }}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
                   <View style={{ alignItems: "center" }}>
                     {user.avatar ? (
                       <Image source={{ uri: user.avatar }} style={{ width: 68, height: 68, borderRadius: 34, borderWidth: 2, borderColor: C.teal }} />
@@ -1359,8 +1278,8 @@ export default function App() {
                   </View>
                 </View>
 
-                <View style={{ flexDirection: "row", marginTop: 14 }}>
-                  <TouchableOpacity onPress={() => { setProfName(user.name || ""); setProfCity(user.city || ""); setEditProfile(!editProfile); }} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: C.bg, paddingVertical: 11, borderRadius: 12, borderWidth: 1, borderColor: C.border }}>
+                <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
+                  <TouchableOpacity onPress={() => { setProfName(user.name || ""); setProfCity(user.city || ""); setEditProfile(!editProfile); }} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: C.bg, paddingVertical: 11, borderRadius: 12, borderWidth: 1, borderColor: C.border }}>
                     <Ionicons name="pencil" size={15} color="#F59E0B" />
                     <Text style={{ color: C.text, fontWeight: "800", fontSize: 14 }}>Редактировать</Text>
                   </TouchableOpacity>
@@ -1438,7 +1357,7 @@ export default function App() {
                         if (d.ok) setAdminStats(d);
                       } catch (e) {}
                     }} style={{ backgroundColor: "#0C4A6E", padding: 13, borderRadius: 12, marginBottom: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 1, borderColor: "#0284C7" }}>
-                      <View style={{ flexDirection: "row", alignItems: "center" }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                         <Ionicons name="stats-chart" size={18} color="#38BDF8" />
                         <Text style={{ color: "#fff", fontWeight: "900", fontSize: 14 }}>Статистика сервиса (Админ)</Text>
                       </View>
@@ -1460,7 +1379,7 @@ export default function App() {
                     <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10 }}>
                       <Text style={{ color: C.text, fontWeight: "800", fontSize: 13, marginBottom: 8 }}>Пополнение баланса (от 50 ₽)</Text>
                       <TextInput value={topupSum} onChangeText={setTopupSum} keyboardType="numeric" placeholder="200" placeholderTextColor={C.sub} style={[st.input, { backgroundColor: C.card, color: C.text, borderColor: C.border, marginBottom: 8 }]} />
-                      <View style={{ flexDirection: "row", marginBottom: 8 }}>
+                      <View style={{ flexDirection: "row", gap: 6, marginBottom: 8 }}>
                         {["200", "300", "500"].map(s => (
                           <TouchableOpacity key={s} onPress={() => setTopupSum(s)} style={{ flex: 1, paddingVertical: 9, borderRadius: 9, backgroundColor: topupSum === s ? C.teal : C.card, alignItems: "center", borderWidth: 1, borderColor: C.border }}>
                             <Text style={{ color: topupSum === s ? "#fff" : C.text, fontWeight: "800", fontSize: 13 }}>+{s} ₽</Text>
@@ -1485,7 +1404,7 @@ export default function App() {
                   <TextInput value={cabSearch} onChangeText={setCabSearch} placeholder="Найти в кабинете..." placeholderTextColor={C.sub} style={{ flex: 1, color: C.text, paddingVertical: 10, paddingHorizontal: 8, fontSize: 14 }} />
                 </View>
 
-                <View style={{ flexDirection: "row", marginBottom: 12 }}>
+                <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
                   {[
                     { id: "active", label: `Активные (${posts.filter(p => String(p.phone || "").replace(/\D/g, "") === String(user.phone || "").replace(/\D/g, "") && !p.archived).length})` },
                     { id: "archive", label: `Архив (${posts.filter(p => String(p.phone || "").replace(/\D/g, "") === String(user.phone || "").replace(/\D/g, "") && p.archived).length})` },
@@ -1526,7 +1445,7 @@ export default function App() {
               </View>
             ) : (
               <View style={{ backgroundColor: C.card, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: C.border }}>
-                <View style={{ flexDirection: "row", marginBottom: 12 }}>
+                <View style={{ flexDirection: "row", gap: 6, marginBottom: 12 }}>
                   {[
                     { id: "login", label: "Вход" },
                     { id: "reg", label: "Регистрация" },
@@ -1623,14 +1542,14 @@ export default function App() {
       {/* СТАТИСТИКА АДМИНИСТРАТОРА */}
       {subView === "admin" && user && String(user.phone || "").replace(/\D/g, "") === ADMIN_PHONE && (
         <ScrollView style={{ flex: 1, padding: 14 }}>
-          <TouchableOpacity onPress={() => setSubView("none")} style={{ flexDirection: "row", alignItems: "center", marginBottom: 14 }}>
+          <TouchableOpacity onPress={() => setSubView("none")} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 14 }}>
             <Ionicons name="arrow-back" size={22} color={C.text} />
             <Text style={{ color: C.text, fontSize: 20, fontWeight: "900" }}>Статистика сервиса</Text>
           </TouchableOpacity>
           {!adminStats ? (
             <Text style={{ color: C.sub }}>Загрузка данных...</Text>
           ) : (
-            <View style={{}}>
+            <View style={{ gap: 10 }}>
               <View style={{ backgroundColor: C.card, padding: 15, borderRadius: 16, borderWidth: 1, borderColor: C.border }}>
                 <Text style={{ color: C.sub, fontSize: 12 }}>Всего пользователей</Text>
                 <Text style={{ color: C.text, fontSize: 24, fontWeight: "900", marginTop: 2 }}>{adminStats.totalUsers || 0}</Text>
@@ -1706,7 +1625,7 @@ export default function App() {
         <View style={{ flex: 1, flexDirection: "row", backgroundColor: "rgba(0,0,0,0.5)" }}>
           <View {...swipeLeft.panHandlers} style={{ width: 285, backgroundColor: C.card, paddingTop: (StatusBar.currentHeight || 30) + 14, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border }}>
-              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("cab"); }} style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("cab"); }} style={{ flexDirection: "row", alignItems: "center", gap: 11, flex: 1 }}>
                 {user && user.avatar ? (
                   <Image source={{ uri: user.avatar }} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: C.teal }} />
                 ) : (
@@ -1727,7 +1646,7 @@ export default function App() {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("cab"); setShowTopup(true); }} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
+              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("cab"); setShowTopup(true); }} style={{ flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
                 <Ionicons name="wallet-outline" size={21} color={C.green} />
                 <View>
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>Пополнить счёт</Text>
@@ -1735,13 +1654,13 @@ export default function App() {
                 </View>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("cab"); }} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
+              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("cab"); }} style={{ flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
                 <Ionicons name="list-outline" size={21} color="#38BDF8" />
                 <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>Мои объявления</Text>
               </TouchableOpacity>
 
               <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("subs"); }} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 13 }}>
                   <Ionicons name="notifications-outline" size={21} color={C.green} />
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>Мои подписки</Text>
                 </View>
@@ -1749,24 +1668,24 @@ export default function App() {
               </TouchableOpacity>
 
               <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("favs"); }} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 13 }}>
                   <Ionicons name="star-outline" size={21} color="#F59E0B" />
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>Избранное</Text>
                 </View>
                 {favIds.length > 0 && <Text style={{ color: C.sub, fontWeight: "800", fontSize: 13 }}>{favIds.length}</Text>}
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("feed"); }} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
+              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("feed"); }} style={{ flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
                 <Ionicons name="search-outline" size={21} color="#38BDF8" />
                 <Text style={{ color: "#38BDF8", fontSize: 15, fontWeight: "800" }}>Искать объявления</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("add"); }} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
+              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("none"); setTab("add"); }} style={{ flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
                 <Ionicons name="add-circle-outline" size={21} color={C.sub} />
                 <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>Добавить объявление</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => { setDrawerOpen(false); setStepDist(null); setLocSearch(""); setLocModal(true); }} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
+              <TouchableOpacity onPress={() => { setDrawerOpen(false); setStepDist(null); setLocSearch(""); setLocModal(true); }} style={{ flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
                 <Ionicons name="location-outline" size={21} color={C.green} />
                 <View>
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>Изменить город или район</Text>
@@ -1774,7 +1693,7 @@ export default function App() {
                 </View>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => { setDrawerOpen(false); Alert.alert("Поддержка Климпост", "По всем вопросам работы сервиса: +7 (918) 892-80-69 (WhatsApp / Telegram)"); }} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
+              <TouchableOpacity onPress={() => { setDrawerOpen(false); Alert.alert("Поддержка Климпост", "По всем вопросам работы сервиса: +7 (918) 892-80-69 (WhatsApp / Telegram)"); }} style={{ flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
                 <Ionicons name="chatbox-ellipses-outline" size={21} color="#818CF8" />
                 <View>
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>Написать разработчикам</Text>
@@ -1782,13 +1701,13 @@ export default function App() {
                 </View>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("rules"); }} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
+              <TouchableOpacity onPress={() => { setDrawerOpen(false); setSubView("rules"); }} style={{ flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border }}>
                 <Ionicons name="help-circle-outline" size={21} color={C.sub} />
                 <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>Справка и правила</Text>
               </TouchableOpacity>
 
               <TouchableOpacity onPress={() => { const next = !dark; setDark(next); AsyncStorage.setItem("kp_theme", next ? "dark" : "light").catch(() => {}); }} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 14 }}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 13 }}>
                   <Ionicons name={dark ? "sunny-outline" : "moon-outline"} size={21} color="#F59E0B" />
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }}>{dark ? "Тема: Тёмная" : "Тема: Светлая"}</Text>
                 </View>
@@ -1810,7 +1729,7 @@ export default function App() {
             </View>
             <Text style={{ color: C.sub, fontSize: 12, marginBottom: 12 }}>👁 Просмотров: {managePost?.views || 1} • {managePost?.archived ? "Устарело (в архиве)" : "Опубликовано"}</Text>
 
-            <TouchableOpacity onPress={() => { const p = managePost; setManagePost(null); setActivePost(p); setEdTitle(p.title || ""); setEdPrice(p.price || ""); setEdDesc(p.desc || ""); setEditPostMode(true); setSubView("detail"); }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center" }}>
+            <TouchableOpacity onPress={() => { const p = managePost; setManagePost(null); setActivePost(p); setEdTitle(p.title || ""); setEdPrice(p.price || ""); setEdDesc(p.desc || ""); setEditPostMode(true); setSubView("detail"); }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="pencil-outline" size={20} color={C.text} />
               <Text style={{ color: C.text, fontSize: 15, fontWeight: "700" }}>Редактировать</Text>
             </TouchableOpacity>
@@ -1821,22 +1740,22 @@ export default function App() {
               AsyncStorage.setItem("kp_posts", JSON.stringify(updated)).catch(() => {});
               setManagePost(null);
               Alert.alert("Готово", managePost.archived ? "Объявление возвращено на публикацию!" : "Объявление снято в архив.");
-            }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center" }}>
+            }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="time-outline" size={20} color="#0284C7" />
               <Text style={{ color: "#0284C7", fontSize: 15, fontWeight: "800" }}>{managePost?.archived ? "Вернуть на публикацию" : "Снять с публикации (в архив)"}</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Поднять в ТОП • 100 ₽» и списать 100 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "top");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center" }}>
+            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Поднять в ТОП • 100 ₽» и списать 100 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "top");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="arrow-up-circle-outline" size={20} color={C.teal} />
               <Text style={{ color: C.text, fontSize: 15, fontWeight: "700" }}>Поднять в ТОП • 100 ₽</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Выделить цветом • 100 ₽» и списать 100 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "hl");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center" }}>
+            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Выделить цветом • 100 ₽» и списать 100 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "hl");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="color-wand-outline" size={20} color="#D97706" />
               <Text style={{ color: C.text, fontSize: 15, fontWeight: "700" }}>Выделить цветом • 100 ₽</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Супер VIP (приклеить вверх) • 150 ₽» и списать 150 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "vip");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center" }}>
+            <TouchableOpacity onPress={() => Alert.alert("Подтверждение оплаты", "Точно подключить «Супер VIP (приклеить вверх) • 150 ₽» и списать 150 ₽?", [{ text: "Отмена", style: "cancel" }, { text: "Подтвердить", onPress: () => {  const p = managePost; setManagePost(null); promotePost(p, "vip");  } }])} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="ribbon-outline" size={20} color="#0F766E" />
               <Text style={{ color: "#fbbf24", fontSize: 15, fontWeight: "800" }}>Супер VIP (приклеить вверх) • 150 ₽</Text>
             </TouchableOpacity>
@@ -1847,7 +1766,7 @@ export default function App() {
               AsyncStorage.setItem("kp_posts", JSON.stringify(updated)).catch(() => {});
               setManagePost(null);
               Alert.alert("Удалено", "Объявление удалено.");
-            }} style={{ paddingVertical: 12, flexDirection: "row", alignItems: "center" }}>
+            }} style={{ paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Ionicons name="trash-outline" size={20} color="#EF4444" />
               <Text style={{ color: "#EF4444", fontSize: 15, fontWeight: "700" }}>Удалить объявление</Text>
             </TouchableOpacity><View style={{ height: 72 }} /><View style={{ height: 48 }} />
@@ -1993,7 +1912,7 @@ export default function App() {
 })()}
                   <Text style={{ color: "#f8fafc", fontSize: 20, fontWeight: "800" }}>{sName}</Text>
                   <Text style={{ color: "#64748b", fontSize: 12, fontWeight: "700", marginTop: 2 }}>ID: {sPublicId}</Text>
-                  <View style={{ flexDirection: "row", marginTop: 8 }}>
+                  <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
                     <TouchableOpacity onPress={async () => { try { await fetch(SERVER_URL + "/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ targetId: sPublicId, targetPhone: sPhone, reason: "Жалоба из профиля" }) }); Alert.alert("Отправлено", "Жалоба на " + sPublicId + " сохранена."); } catch (e) { Alert.alert("Ошибка", "Нет связи с сервером."); } }} style={{ backgroundColor: "#334155", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
                       <Text style={{ color: "#fca5a5", fontSize: 12, fontWeight: "700" }}>Пожаловаться</Text>
                     </TouchableOpacity>
@@ -2019,7 +1938,7 @@ export default function App() {
                     ) : null}
                   </View>
                 </View>
-                <View style={{ flexDirection: "row", marginBottom: 12 }}>
+                <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
                   <TouchableOpacity onPress={() => setSellerTab("posts")} style={{ flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center", backgroundColor: sellerTab === "posts" ? "#0d9488" : "#1e293b" }}>
                     <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 13 }}>Объявления ({sPosts.length})</Text>
                   </TouchableOpacity>
@@ -2049,7 +1968,7 @@ export default function App() {
                   <View>
                     <View style={{ backgroundColor: "#111827", borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: "#1f2937" }}>
                       <Text style={{ color: "#f8fafc", fontWeight: "700", fontSize: 14, marginBottom: 8 }}>Оставить отзыв</Text>
-                      <View style={{ flexDirection: "row", marginBottom: 8 }}>
+                      <View style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
                         {[1, 2, 3, 4, 5].map((st) => (
                           <TouchableOpacity key={st} onPress={() => setRevStars(st)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: revStars >= st ? "#d97706" : "#1e293b" }}>
                             <Text style={{ color: "#ffffff", fontWeight: "800" }}>{st} ★</Text>
