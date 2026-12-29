@@ -1328,14 +1328,26 @@ export default function App() {
         <Text style={{ color: "#2dd4bf", fontSize: 12, fontWeight: "700" }}>Выбрать район / село из списка</Text>
       </TouchableOpacity>
       {regDistOpen ? (
-        <ScrollView style={{ maxHeight: 160, backgroundColor: "#0f172a", borderRadius: 8, padding: 6, marginBottom: 8 }}>
-          {Object.keys(DISTRICTS_MAP || {}).map((d) => (
-            <TouchableOpacity key={d} onPress={() => { try { setProfName(d); } catch (e) {} setRegDistOpen(false); }} style={{ paddingVertical: 7, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: "#1e293b" }}>
-              <Text style={{ color: "#e2e8f0", fontSize: 13 }}>{d}</Text>
-            </TouchableOpacity>
-          ))}
-        <View style={{ height: 96 }} />{/* BOTTOM_SAFE_PAD */}</ScrollView>
-      ) : null}
+                  <View style={{ marginBottom: 8 }}>
+                    <ScrollView nestedScrollEnabled={true} style={{ maxHeight: 160, backgroundColor: "#0f172a", borderRadius: 8, padding: 6, marginBottom: 6 }}>
+                      {Object.keys(DISTRICTS_MAP || {}).map((d) => (
+                        <TouchableOpacity key={d} onPress={() => { try { setProfName(d); const arr = (DISTRICTS_MAP as any)[d]; if (Array.isArray(arr) && arr.length > 0) setProfCity(String(arr[0])); } catch (e) {} setRegDistOpen(false); }} style={{ paddingVertical: 8, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: "#1e293b" }}>
+                          <Text style={{ color: profName === d ? "#38bdf8" : "#e2e8f0", fontWeight: profName === d ? "800" : "400", fontSize: 13 }}>{d}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                    {Array.isArray((DISTRICTS_MAP as any)[profName]) && (DISTRICTS_MAP as any)[profName].length > 0 ? (
+                      <ScrollView nestedScrollEnabled={true} style={{ maxHeight: 150, backgroundColor: "#0f172a", borderRadius: 8, padding: 6, borderWidth: 1, borderColor: "#1e293b" }}>
+                        <Text style={{ color: "#94a3b8", fontSize: 11, fontWeight: "700", paddingHorizontal: 8, paddingVertical: 4 }}>Населённый пункт ({profName}):</Text>
+                        {(DISTRICTS_MAP as any)[profName].map((v: string) => (
+                          <TouchableOpacity key={v} onPress={() => { setProfCity(String(v)); }} style={{ paddingVertical: 7, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: "#1e293b" }}>
+                            <Text style={{ color: profCity === v ? "#2dd4bf" : "#cbd5e1", fontWeight: profCity === v ? "800" : "400", fontSize: 13 }}>{v}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </ScrollView>
+                    ) : null}
+                  </View>
+                ) : null}
                     <TouchableOpacity onPress={async () => {
                       const upd = { ...user, name: profName.trim() || user.name, city: profCity.trim() || user.city };
                       setUser(upd);
