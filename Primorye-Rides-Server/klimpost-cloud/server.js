@@ -542,7 +542,9 @@ function _applyBalanceOnce(phone, delta, txKey) {
       name: "Житель Приморья",
       city: "с. Михайловка",
       password: "",
-      balance: 0,
+      balance: 50,
+        welcomeBonusGiven: true,
+        welcomeMessage: "Подарочные 50 ₽ за регистрацию уже на вашем счёте! Выложите своё первое объявление прямо сейчас.",
       createdAt: Date.now()
     });
   }
